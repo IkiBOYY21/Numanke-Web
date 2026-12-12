@@ -19,6 +19,10 @@ $link_gps = htmlspecialchars($_POST['link_gps'] ?? '');
 $jarak = floatval($_POST['jarak'] ?? 0);
 $cart_data = json_decode($_POST['cart_data'], true);
 
+if ($tipePesanan === 'Diantar' && (empty($link_gps) || $jarak <= 0)) {
+    die("Pemesanan antar hanya bisa menggunakan GPS. Silakan kembali ke halaman menu dan aktifkan GPS Anda.");
+}
+
 // 4. HITUNG ULANG SUBTOTAL (BERDASARKAN HARGA SERVER RESMI, BUKAN DARI CLIENT)
 $subtotal = 0;
 $rincian_pesanan = "";

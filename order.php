@@ -12,6 +12,7 @@ $category_meta = [
     'Geprek Series' => ['slug' => 'geprek', 'icon' => 'fa-utensils text-danger', 'label' => 'Geprek Spesial', 'title' => 'Ayam & Jamur Geprek', 'sub' => 'Crispy gurih berpadu dengan ulekan cabai rawit pedas mantap.'],
     'Brongot Series' => ['slug' => 'brongot', 'icon' => 'fa-fire text-danger', 'label' => 'Ayam Brongot', 'title' => 'Ayam Brongot Spesial', 'sub' => 'Dimarinasi 12 jam, dibakar arang dengan bumbu manis pedas gurih karamel.'],
     'Dewata Series' => ['slug' => 'dewata', 'icon' => 'fa-leaf text-success', 'label' => 'Dewata Series', 'title' => 'Dewata Series', 'sub' => 'Khas rempah Bali wangi serai daun jeruk yang menggugah selera.'],
+    'Lava Series' => ['slug' => 'lava', 'icon' => 'fa-fire-flame-curved text-danger', 'label' => 'Lava Series', 'title' => 'Menu Krispi Lava', 'sub' => 'Sajian krispi renyah berbalut saus lava pedas manis asam spesial khas Numanke.'],
     'Rongot Series' => ['slug' => 'rongot', 'icon' => 'fa-ice-cream text-warning', 'label' => 'Rongot Freeze', 'title' => 'Rongot Freeze & Snack', 'sub' => 'Roti panggang aneka topping manis lumer, penyejuk nikmat sehabis pedas.'],
     'Frozen Series' => ['slug' => 'frozen', 'icon' => 'fa-snowflake text-info', 'label' => 'Frozen & Sambal', 'title' => 'Frozen Food & Sambal Botol', 'sub' => 'Siap masak praktis di rumah kapan saja Anda mau.'],
     'Drink' => ['slug' => 'drink', 'icon' => 'fa-glass-water text-primary', 'label' => 'Minuman Segar', 'title' => 'Minuman Segar & Float', 'sub' => 'Aneka teh, squash jeruk, coklat, dan es float dingin melegakan.'],
@@ -346,26 +347,20 @@ function renderMenuCard($item, $delay = 50) {
                                 </div>
                             </div>
 
-                            <!-- Alamat Box (Delivery only) -->
+                            <!-- Alamat Box (Delivery only - Wajib GPS) -->
                             <div class="p-3 bg-light rounded-4 border mb-3" id="boxAlamat" style="display: none;">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="small fw-bold text-dark">Alamat Pengiriman:</span>
-                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="pilihGPS()" id="btnGPS">
+                                    <span class="small fw-bold text-dark">Lokasi Pengiriman (Wajib GPS):</span>
+                                    <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" onclick="pilihGPS()" id="btnGPS">
                                         <i class="fa-solid fa-location-crosshairs"></i> Gunakan GPS
                                     </button>
                                 </div>
-                                <textarea class="input-elegant" name="alamat" id="alamat" rows="2" placeholder="Tuliskan patokan / alamat lengkap..."></textarea>
+                                <textarea class="input-elegant bg-white" name="alamat" id="alamat" rows="2" placeholder="Klik tombol 'Gunakan GPS' di atas untuk mendeteksi lokasi Anda secara otomatis..." readonly></textarea>
+                                <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                                    <i class="fa-solid fa-circle-info text-danger"></i> Pemesanan antar hanya bisa menggunakan GPS untuk akurasi ongkos kirim & pengantaran.
+                                </small>
                                 
-                                <div id="infoOngkir" class="alert alert-info py-2 px-3 small mt-2 mb-2" style="display: none;"></div>
-
-                                <div class="d-flex gap-2 mt-2">
-                                    <button type="button" class="btn btn-danger btn-sm w-100 py-2 fw-bold rounded-3" onclick="setujuiLokasi()" id="btnSetuju">
-                                        <i class="fa-solid fa-check"></i> Cek & Setujui Lokasi
-                                    </button>
-                                    <button type="button" class="btn btn-secondary btn-sm w-100 py-2 fw-bold rounded-3" onclick="resetLokasi()" id="btnReset" style="display: none;">
-                                        <i class="fa-solid fa-rotate-left"></i> Ganti Alamat
-                                    </button>
-                                </div>
+                                <div id="infoOngkir" class="alert alert-success py-2 px-3 small mt-2 mb-0" style="display: none;"></div>
                             </div>
 
                             <div class="mb-3">
@@ -770,7 +765,7 @@ function renderModalCart() {
         if(isLokasiSetuju) { 
             htmlTotal += `<div class="d-flex justify-content-between mb-3 small"><span class="text-muted">Ongkir (${jarakPelanggan.toFixed(1)} km)</span><span class="fw-bold text-danger">Rp ${ongkirFinal.toLocaleString('id-ID')}</span></div>`; 
         } else { 
-            htmlTotal += `<div class="d-flex justify-content-between mb-3 small"><span class="text-muted">Ongkir</span><span class="fw-bold text-danger fst-italic">Pilih Lokasi Terlebih Dahulu</span></div>`; 
+            htmlTotal += `<div class="d-flex justify-content-between mb-3 small"><span class="text-muted">Ongkir</span><span class="fw-bold text-danger fst-italic">Gunakan GPS Terlebih Dahulu</span></div>`; 
         }
     }
 
@@ -782,8 +777,7 @@ function renderModalCart() {
 }
 
 function cariMenu() {
-    let input = document.getElementById('searchInput').value.toLowerCase();
-    let cards = document.getElementsByClassName('menu-item-card');
+    let input = document.getElementById('searchInput').value.toLowerCase().trim();
     let navPills = document.getElementById('menu-tab');
     let tabContents = document.getElementsByClassName('tab-pane');
     let resultText = document.getElementById('searchResultText');
@@ -792,26 +786,46 @@ function cariMenu() {
     if (input === "") {
         navPills.style.display = 'flex'; 
         resultText.style.display = 'none';
-        for (let i=0; i<tabContents.length; i++) {
-            tabContents[i].querySelectorAll('.menu-item-card').forEach(el => el.style.display='block');
+        let activePill = navPills.querySelector('.category-pill-btn.active');
+        let activeTarget = activePill ? activePill.getAttribute('data-bs-target') : null;
+
+        for (let i = 0; i < tabContents.length; i++) {
+            let pane = tabContents[i];
+            pane.querySelectorAll('.menu-item-card').forEach(el => el.style.display = 'block');
+            if (activeTarget && ('#' + pane.id) === activeTarget) {
+                pane.classList.add('show', 'active');
+            } else {
+                pane.classList.remove('show', 'active');
+            }
         }
         return; 
     }
 
     navPills.style.display = 'none';
-    for (let i=0; i<tabContents.length; i++) {
-        tabContents[i].classList.add('show', 'active');
-    }
+    for (let i = 0; i < tabContents.length; i++) {
+        let pane = tabContents[i];
+        let paneCards = pane.querySelectorAll('.menu-item-card');
+        let paneMatches = 0;
 
-    for (let i=0; i<cards.length; i++) {
-        let title = cards[i].querySelector('.card-menu-title').innerText.toLowerCase();
-        if (title.includes(input)) { 
-            cards[i].style.display = "block"; 
-            foundCount++; 
-        } else { 
-            cards[i].style.display = "none"; 
+        paneCards.forEach(card => {
+            let title = card.querySelector('.card-menu-title').innerText.toLowerCase();
+            if (title.includes(input)) {
+                card.style.display = 'block';
+                card.classList.add('aos-animate');
+                paneMatches++;
+                foundCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        if (paneMatches > 0) {
+            pane.classList.add('show', 'active');
+        } else {
+            pane.classList.remove('show', 'active');
         }
     }
+
     resultText.style.display = 'block';
     resultText.innerHTML = foundCount > 0 ? `Menemukan <b>${foundCount}</b> menu` : `Menu tidak ditemukan.`;
 }
@@ -839,71 +853,84 @@ async function hitungJarak(lat1, lon1, lat2, lon2) {
 
 function kalkulasiOngkir(jarak) { return jarak <= 5 ? 5000 : 5000 + (Math.ceil((jarak - 5) / 0.2) * 500); }
 
-document.getElementById('alamat')?.addEventListener('input', function() {
-    isGpsUsed = false; document.getElementById('btnGPS').innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Gunakan GPS';
-});
-
 function pilihGPS() {
-    const btn = document.getElementById('btnGPS'); btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Melacak...';
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(async function(pos) {
-            const uLat = pos.coords.latitude, uLng = pos.coords.longitude; linkGps = `https://www.google.com/maps?q=${uLat},${uLng}`;
-            jarakPelanggan = await hitungJarak(RESTO_LAT, RESTO_LNG, uLat, uLng); ongkirTemp = kalkulasiOngkir(jarakPelanggan); isGpsUsed = true;
-            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${uLat}&lon=${uLng}`).then(r => r.json()).then(d => { if(d.display_name) document.getElementById('alamat').value = d.display_name; });
-            btn.innerHTML = '<i class="fa-solid fa-check"></i> Terlacak'; alert("GPS terlacak! Klik 'Cek & Setujui Lokasi' untuk hitung ongkir.");
-        }, () => { alert('Gagal melacak. Pastikan GPS aktif.'); btn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Gunakan GPS'; });
-    } else { alert('Browser tidak mendukung GPS.'); }
-}
+    const btn = document.getElementById('btnGPS');
+    const info = document.getElementById('infoOngkir');
+    const alamatEl = document.getElementById('alamat');
 
-function finalizeSetuju() {
-    isLokasiSetuju = true; document.getElementById('btnGPS').disabled = true; document.getElementById('alamat').readOnly = true;
-    document.getElementById('btnSetuju').style.display = 'none'; document.getElementById('btnReset').style.display = 'block';
-    document.getElementById('btnSetuju').disabled = false; renderModalCart();
-}
-
-function setujuiLokasi() {
-    let alamat = document.getElementById('alamat').value.trim();
-    if(!alamat) { alert("Harap isi alamat Anda!"); return; }
-    let btnSetuju = document.getElementById('btnSetuju'); let info = document.getElementById('infoOngkir');
-
-    if (isGpsUsed) {
-        ongkirFinal = ongkirTemp; info.innerHTML = `📍 Jarak: <b>${jarakPelanggan.toFixed(2)} km</b><br>Ongkos Kirim: <b>Rp ${ongkirFinal.toLocaleString('id-ID')}</b>`;
-        info.style.display = 'block'; finalizeSetuju(); return;
+    if (!navigator.geolocation) {
+        alert('Browser Anda tidak mendukung GPS. Pemesanan antar hanya bisa menggunakan GPS.');
+        return;
     }
 
-    btnSetuju.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menghitung...'; btnSetuju.disabled = true;
-    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(alamat)}&limit=1`).then(r => r.json()).then(async d => {
-        if(d && d.length > 0) {
-            let lat = parseFloat(d[0].lat), lon = parseFloat(d[0].lon);
-            jarakPelanggan = await hitungJarak(RESTO_LAT, RESTO_LNG, lat, lon); ongkirFinal = kalkulasiOngkir(jarakPelanggan); linkGps = `https://www.google.com/maps?q=${lat},${lon}`;
-            info.innerHTML = `📍 Jarak: <b>${jarakPelanggan.toFixed(2)} km</b><br>Ongkos Kirim: <b>Rp ${ongkirFinal.toLocaleString('id-ID')}</b>`; info.style.display = 'block'; finalizeSetuju();
-        } else {
-            let ipt = prompt("Satelit kesulitan menemukan rute jalan. Mohon masukkan PERKIRAAN JARAK (Kilometer):\n(Contoh: 2.5 atau 3)", "2");
-            if (ipt && !isNaN(ipt)) {
-                jarakPelanggan = parseFloat(ipt); ongkirFinal = kalkulasiOngkir(jarakPelanggan); linkGps = "";
-                info.innerHTML = `📍 Jarak Perkiraan: <b>${jarakPelanggan.toFixed(2)} km</b><br>Ongkos Kirim: <b>Rp ${ongkirFinal.toLocaleString('id-ID')}</b>`;
-                info.style.display = 'block'; finalizeSetuju();
-            } else { btnSetuju.innerHTML = '<i class="fa-solid fa-check"></i> Cek & Setujui Lokasi'; btnSetuju.disabled = false; alert("Gagal memproses."); }
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Melacak GPS...';
+
+    navigator.geolocation.getCurrentPosition(async function(pos) {
+        const uLat = pos.coords.latitude;
+        const uLng = pos.coords.longitude;
+        linkGps = `https://www.google.com/maps?q=${uLat},${uLng}`;
+        jarakPelanggan = await hitungJarak(RESTO_LAT, RESTO_LNG, uLat, uLng);
+        ongkirFinal = kalkulasiOngkir(jarakPelanggan);
+        isGpsUsed = true;
+        isLokasiSetuju = true;
+
+        alamatEl.value = `Koordinat GPS: ${uLat.toFixed(5)}, ${uLng.toFixed(5)}`;
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${uLat}&lon=${uLng}`);
+            const d = await res.json();
+            if (d && d.display_name) {
+                alamatEl.value = d.display_name;
+            }
+        } catch (e) {
+            // Tetap gunakan koordinat GPS jika reverse geocoding gagal
         }
-    }).catch(() => { btnSetuju.innerHTML = '<i class="fa-solid fa-check"></i> Cek & Setujui Lokasi'; btnSetuju.disabled = false; alert("Error jaringan."); });
+
+        info.innerHTML = `📍 <b>GPS Terdeteksi!</b> Jarak: <b>${jarakPelanggan.toFixed(2)} km</b><br>Ongkos Kirim: <b>Rp ${ongkirFinal.toLocaleString('id-ID')}</b>`;
+        info.style.display = 'block';
+
+        btn.disabled = false;
+        btn.className = 'btn btn-sm btn-outline-success rounded-pill px-3 fw-bold';
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Lacak Ulang GPS';
+        renderModalCart();
+    }, () => {
+        alert('Gagal melacak GPS! Pastikan izin lokasi (GPS) diaktifkan pada browser Anda. Pemesanan antar hanya bisa menggunakan GPS.');
+        btn.disabled = false;
+        btn.className = 'btn btn-sm btn-danger rounded-pill px-3 fw-bold';
+        btn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Gunakan GPS';
+    }, { enableHighAccuracy: true, timeout: 15000 });
 }
 
 function resetLokasi() {
     isLokasiSetuju = false; ongkirFinal = 0; ongkirTemp = 0; linkGps = ""; jarakPelanggan = 0; isGpsUsed = false;
-    document.getElementById('btnGPS').disabled = false; document.getElementById('btnGPS').innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Gunakan GPS';
-    document.getElementById('alamat').readOnly = false; document.getElementById('infoOngkir').style.display = 'none';
-    let btnSetuju = document.getElementById('btnSetuju'); btnSetuju.style.display = 'block'; btnSetuju.innerHTML = '<i class="fa-solid fa-check"></i> Cek & Setujui Lokasi';
-    document.getElementById('btnReset').style.display = 'none'; renderModalCart();
+    const btn = document.getElementById('btnGPS');
+    if (btn) {
+        btn.disabled = false;
+        btn.className = 'btn btn-sm btn-danger rounded-pill px-3 fw-bold';
+        btn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Gunakan GPS';
+    }
+    const alamatEl = document.getElementById('alamat');
+    if (alamatEl) alamatEl.value = '';
+    const infoEl = document.getElementById('infoOngkir');
+    if (infoEl) infoEl.style.display = 'none';
+    renderModalCart();
 }
 
 function kirimKeWa() {
     if(keranjang.length === 0) return;
-    let nama = document.getElementById('nama').value, nomor = document.getElementById('nomorWa').value, isDiantar = document.getElementById('delivery').checked;
+    let nama = document.getElementById('nama').value.trim();
+    let nomor = document.getElementById('nomorWa').value.trim();
+    let isDiantar = document.getElementById('delivery').checked;
     if(!nama || !nomor) { alert('Lengkapi Nama dan Nomor WhatsApp terlebih dahulu!'); return; }
-    if(isDiantar && !isLokasiSetuju) { alert('Silakan Cek & Setujui Lokasi terlebih dahulu!'); return; }
+    if(isDiantar && (!isGpsUsed || !isLokasiSetuju || !linkGps)) {
+        alert('Pemesanan antar hanya bisa menggunakan GPS! Silakan klik tombol "Gunakan GPS" terlebih dahulu.');
+        return;
+    }
 
-    document.getElementById('cartDataInput').value = JSON.stringify(keranjang); document.getElementById('jarakInput').value = isDiantar ? jarakPelanggan : 0;
-    document.getElementById('linkGpsInput').value = isDiantar ? linkGps : ""; document.getElementById('formCheckoutWa').submit();
+    document.getElementById('cartDataInput').value = JSON.stringify(keranjang);
+    document.getElementById('jarakInput').value = isDiantar ? jarakPelanggan : 0;
+    document.getElementById('linkGpsInput').value = isDiantar ? linkGps : "";
+    document.getElementById('formCheckoutWa').submit();
 }
 </script>
 

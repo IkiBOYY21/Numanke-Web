@@ -85,11 +85,11 @@ $c_days = $site_settings['open_days'] ?? 'Senin – Minggu (Setiap Hari Tanpa Li
                             </div>
                         </a>
 
-                        <!-- Partnership WA -->
-                        <a href="https://wa.me/<?php echo htmlspecialchars($c_wa_partner); ?>" target="_blank" class="btn-numanke-secondary w-100" style="justify-content: flex-start; padding: 14px 20px;">
-                            <i class="fa-solid fa-handshake fs-3 me-3 text-warning"></i>
+                        <!-- Kritik & Saran WA -->
+                        <a href="https://wa.me/<?php echo htmlspecialchars($c_wa_partner); ?>?text=<?php echo urlencode('Halo Admin Numanke, saya ingin menyampaikan kritik & saran:'); ?>" target="_blank" class="btn-numanke-secondary w-100" style="justify-content: flex-start; padding: 14px 20px;">
+                            <i class="fa-solid fa-comment-dots fs-3 me-3 text-warning"></i>
                             <div class="text-start">
-                                <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--color-text-muted);">Operasional & Kemitraan</div>
+                                <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--color-text-muted);">Kritik & Saran</div>
                                 <div style="font-size: 1.05rem; font-weight: 800; color: var(--color-dark);"><?php echo htmlspecialchars($c_wa_partner_txt); ?></div>
                             </div>
                         </a>

@@ -204,11 +204,11 @@ $marquee_text = implode("\n", $settings['marquee_items'] ?? []);
 
             <div class="form-grid-2">
                 <div class="admin-form-group">
-                    <label>No. WA Kemitraan & Manajemen (Format: 628...)</label>
+                    <label>No. WA Kritik & Saran (Format: 628...)</label>
                     <input type="text" name="wa_partner" class="admin-input" value="<?php echo htmlspecialchars($settings['wa_partner'] ?? '6288802732001'); ?>">
                 </div>
                 <div class="admin-form-group">
-                    <label>Teks Tampilan No. WA Kemitraan</label>
+                    <label>Teks Tampilan No. WA Kritik & Saran</label>
                     <input type="text" name="wa_partner_display" class="admin-input" value="<?php echo htmlspecialchars($settings['wa_partner_display'] ?? '+62 888-0273-2001'); ?>">
                 </div>
             </div>

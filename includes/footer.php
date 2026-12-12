@@ -28,8 +28,12 @@ $f_wa_display = $footer_settings['wa_order_display'] ?? '+62 882-0062-36802';
                     Spesial Ayam Brongot dengan bumbu rempah warisan Nusantara. Dimarinasi 12 jam dan dibakar perlahan di atas arang batok alami.
                 </p>
                 <div class="d-flex align-items-center gap-2 mt-4">
-                    <span class="live-dot-pulse"></span>
-                    <span style="font-size: 0.85rem; color: #4ade80; font-weight: 700;">Buka <?php echo htmlspecialchars($f_days); ?> (<?php echo htmlspecialchars($f_hours); ?>)</span>
+                    <span class="live-dot-pulse <?php echo !empty($is_open) ? 'open' : 'closed'; ?>"></span>
+                    <?php if (!empty($is_open)): ?>
+                        <span style="font-size: 0.85rem; color: #4ade80; font-weight: 700;">Buka <?php echo htmlspecialchars($f_days); ?> (<?php echo htmlspecialchars($f_hours); ?>)</span>
+                    <?php else: ?>
+                        <span style="font-size: 0.85rem; color: #f87171; font-weight: 700;">Tutup • Buka <?php echo htmlspecialchars($f_days); ?> (<?php echo htmlspecialchars($f_hours); ?>)</span>
+                    <?php endif; ?>
                 </div>
             </div>
 

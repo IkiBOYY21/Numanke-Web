@@ -6,6 +6,7 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     exit();  
 }  
 require_once '../includes/db.php';  
+require_once '../includes/menu_manager.php';
   
 $pesan = '';  
 
@@ -135,6 +136,9 @@ if ($cek_awal && $cek_awal->num_rows == 0) {
     exit();
 }
 
+// Auto-inject Lava Series jika belum ada di database
+ensure_lava_series_in_db($conn);
+
 // =========================================================================
 // 2. LOGIKA TAMBAH MENU
 // =========================================================================
@@ -221,7 +225,7 @@ if (isset($_GET['edit'])) {
 // =========================================================================
 // 5. QUERY DAFTAR KATEGORI & STATISTIK
 // =========================================================================
-$canonical_categories = ['Geprek Series', 'Dewata Series', 'Brongot Series', 'Rongot Series', 'Frozen Series', 'Drink'];
+$canonical_categories = ['Geprek Series', 'Dewata Series', 'Brongot Series', 'Lava Series', 'Rongot Series', 'Frozen Series', 'Drink'];
 $kategori_list = $canonical_categories;
 
 $res_kat_db = $conn->query("SELECT DISTINCT kategori FROM menu WHERE kategori != '' AND kategori IS NOT NULL ORDER BY kategori ASC");
@@ -255,10 +259,11 @@ $query_all = "SELECT * FROM menu ORDER BY
         WHEN kategori = 'Geprek Series' THEN 1
         WHEN kategori = 'Brongot Series' THEN 2
         WHEN kategori = 'Dewata Series' THEN 3
-        WHEN kategori = 'Rongot Series' THEN 4
-        WHEN kategori = 'Frozen Series' THEN 5
-        WHEN kategori = 'Drink' THEN 6
-        ELSE 7
+        WHEN kategori = 'Lava Series' THEN 4
+        WHEN kategori = 'Rongot Series' THEN 5
+        WHEN kategori = 'Frozen Series' THEN 6
+        WHEN kategori = 'Drink' THEN 7
+        ELSE 8
     END, id ASC";
 $res_all = $conn->query($query_all);
 $menu_items = [];
@@ -415,7 +420,7 @@ if ($res_all) {
                 <input type="hidden" name="id_menu" value="<?php echo $data_edit['id']; ?>">
             <?php endif; ?>
             
-            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
+            <div class="menu-form-layout">
                 <!-- Kolom Kiri: Input Teks -->
                 <div>
                     <div class="form-grid-2">
@@ -549,6 +554,7 @@ if ($res_all) {
                             if (stripos($katName, 'geprek') !== false) $katClass = 'cat-pill-geprek';
                             elseif (stripos($katName, 'brongot') !== false) $katClass = 'cat-pill-brongot';
                             elseif (stripos($katName, 'dewata') !== false) $katClass = 'cat-pill-dewata';
+                            elseif (stripos($katName, 'lava') !== false) $katClass = 'cat-pill-lava';
                             elseif (stripos($katName, 'rongot') !== false) $katClass = 'cat-pill-rongot';
                             elseif (stripos($katName, 'frozen') !== false) $katClass = 'cat-pill-frozen';
                             elseif (stripos($katName, 'drink') !== false) $katClass = 'cat-pill-drink';

@@ -610,9 +610,15 @@ $open_days_txt = $site_settings['open_days'] ?? 'Senin – Minggu (Setiap Hari T
                                 <h3 class="font-display fs-3 text-dark mb-1">Resto Numanke Sekaran</h3>
                                 <p class="text-muted small mb-0">Jl. Pete Sel. No.18, Sekaran, Kec. Gunungpati, Kota Semarang</p>
                             </div>
-                            <span class="badge" style="background: var(--color-gold-light); color: #b45309; font-weight: 700; padding: 6px 12px; border-radius: 20px;">
-                                <span class="live-dot-pulse me-1"></span> Buka Sekarang
-                            </span>
+                            <?php if (!empty($is_open)): ?>
+                                <span class="badge" style="background: #dcfce7; color: #15803d; font-weight: 700; padding: 6px 12px; border-radius: 20px;">
+                                    <span class="live-dot-pulse open me-1"></span> Buka Sekarang
+                                </span>
+                            <?php else: ?>
+                                <span class="badge" style="background: #fee2e2; color: #b91c1c; font-weight: 700; padding: 6px 12px; border-radius: 20px;">
+                                    <span class="live-dot-pulse closed me-1"></span> Tutup
+                                </span>
+                            <?php endif; ?>
                         </div>
 
                         <div class="w-100 flex-grow-1 rounded-4 overflow-hidden mt-3" style="min-height: 340px; border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);">
@@ -645,10 +651,10 @@ $open_days_txt = $site_settings['open_days'] ?? 'Senin – Minggu (Setiap Hari T
                             </div>
                         </a>
 
-                        <a href="https://wa.me/<?php echo htmlspecialchars($wa_partner_num); ?>" target="_blank" class="btn-numanke-secondary w-100" style="justify-content: flex-start; padding: 14px 20px;">
-                            <i class="fa-solid fa-handshake fs-3 me-3 text-warning"></i>
+                        <a href="https://wa.me/<?php echo htmlspecialchars($wa_partner_num); ?>?text=<?php echo urlencode('Halo Admin Numanke, saya ingin menyampaikan kritik & saran:'); ?>" target="_blank" class="btn-numanke-secondary w-100" style="justify-content: flex-start; padding: 14px 20px;">
+                            <i class="fa-solid fa-comment-dots fs-3 me-3 text-warning"></i>
                             <div class="text-start">
-                                <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--color-text-muted);">Operasional & Kemitraan</div>
+                                <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--color-text-muted);">Kritik & Saran</div>
                                 <div style="font-size: 1.05rem; font-weight: 800; color: var(--color-dark);"><?php echo htmlspecialchars($wa_partner_txt); ?></div>
                             </div>
                         </a>

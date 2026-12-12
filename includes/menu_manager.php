@@ -4,6 +4,34 @@
 
 require_once __DIR__ . '/db.php';
 
+function ensure_lava_series_in_db($conn) {
+    if (!$conn || $conn->connect_error) return;
+    $cek = $conn->query("SELECT id FROM menu WHERE kategori = 'Lava Series' LIMIT 1");
+    if ($cek && $cek->num_rows == 0) {
+        $lava_items = [
+            ['nama' => 'Nasi Ayam Krispi Lava Ori', 'single' => 15000, 'double' => 20000, 'desc' => 'Ayam krispi renyah berbalut saus lava pedas manis asam spesial khas Numanke.'],
+            ['nama' => 'Nasi Ayam Krispi Lava Keju', 'single' => 17000, 'double' => 22000, 'desc' => 'Ayam krispi saus lava pedas manis asam dengan taburan keju cheddar gurih.'],
+            ['nama' => 'Nasi Ayam Krispi Lava Moza', 'single' => 19000, 'double' => 24000, 'desc' => 'Ayam krispi saus lava pedas manis asam berselimut keju mozzarella lumer.'],
+            ['nama' => 'Nasi Jamur Krispi Lava Ori', 'single' => 12000, 'double' => 16000, 'desc' => 'Jamur krispi renyah berbalut saus lava pedas manis asam nikmat.'],
+            ['nama' => 'Nasi Jamur Krispi Lava Keju', 'single' => 14000, 'double' => 18000, 'desc' => 'Jamur krispi saus lava pedas manis asam dengan taburan keju gurih.'],
+            ['nama' => 'Nasi Jamur Krispi Lava Moza', 'single' => 16000, 'double' => 20000, 'desc' => 'Jamur krispi saus lava pedas manis asam dengan lelehan mozzarella.'],
+            ['nama' => 'Nasi Ayam+Jamur Krispi Lava Ori', 'harga' => 19000, 'desc' => 'Paket double mix ayam dan jamur krispi berbalut saus lava pedas manis asam.'],
+            ['nama' => 'Nasi Ayam+Jamur Krispi Lava Keju', 'harga' => 21000, 'desc' => 'Paket double mix ayam dan jamur krispi saus lava bertabur keju gurih.'],
+            ['nama' => 'Nasi Ayam+Jamur Krispi Lava Moza', 'harga' => 23000, 'desc' => 'Paket double mix ayam dan jamur krispi saus lava berselimut mozzarella.'],
+        ];
+        foreach ($lava_items as $l_item) {
+            $l_nama = $conn->real_escape_string($l_item['nama']);
+            $l_desc = $conn->real_escape_string($l_item['desc']);
+            if (isset($l_item['single'])) {
+                $conn->query("INSERT INTO menu (name, kategori, description, price, image_url) VALUES ('{$l_nama} [Single]', 'Lava Series', '$l_desc', '{$l_item['single']}', 'default.png')");
+                $conn->query("INSERT INTO menu (name, kategori, description, price, image_url) VALUES ('{$l_nama} [Double]', 'Lava Series', '$l_desc', '{$l_item['double']}', 'default.png')");
+            } else {
+                $conn->query("INSERT INTO menu (name, kategori, description, price, image_url) VALUES ('{$l_nama}', 'Lava Series', '$l_desc', '{$l_item['harga']}', 'default.png')");
+            }
+        }
+    }
+}
+
 /**
  * Mendapatkan seluruh katalog menu dari database (dengan fallback aman jika DB offline)
  * Mengelompokkan varian [Single] dan [Double] menjadi satu produk interaktif
@@ -15,6 +43,7 @@ function get_menu_catalog() {
     $use_db = false;
 
     if (isset($conn) && !$conn->connect_error) {
+        ensure_lava_series_in_db($conn);
         $res = $conn->query("SELECT * FROM menu ORDER BY kategori ASC, id ASC");
         if ($res && $res->num_rows > 0) {
             $use_db = true;
@@ -36,6 +65,8 @@ function get_menu_catalog() {
                     $hasSpicy = true;
                     if (stripos($kat, 'brongot') !== false || stripos($baseName, 'brongot') !== false) {
                         $icon = 'fa-fire';
+                    } elseif (stripos($kat, 'lava') !== false || stripos($baseName, 'lava') !== false) {
+                        $icon = 'fa-fire-flame-curved';
                     } elseif (stripos($kat, 'dewata') !== false || stripos($baseName, 'dewata') !== false) {
                         $icon = 'fa-leaf';
                     } elseif (stripos($kat, 'rongot') !== false || stripos($baseName, 'rongot') !== false) {
@@ -70,6 +101,8 @@ function get_menu_catalog() {
                             $desc = 'Ayam crispy gurih berpadu dengan ulekan cabai rawit pedas mantap khas Numanke.';
                         } elseif (stripos($kat, 'brongot') !== false) {
                             $desc = 'Dimarinasi 12 jam, dibakar arang batok dengan bumbu manis pedas gurih karamel meresap.';
+                        } elseif (stripos($kat, 'lava') !== false) {
+                            $desc = 'Sajian krispi renyah berbalut saus lava pedas manis asam spesial khas Numanke.';
                         } elseif (stripos($kat, 'dewata') !== false) {
                             $desc = 'Khas rempah Bali wangi serai daun jeruk yang segar dan menggugah selera.';
                         } elseif (stripos($kat, 'rongot') !== false) {
@@ -151,9 +184,10 @@ function get_menu_catalog() {
         'Geprek Series' => 1,
         'Brongot Series' => 2,
         'Dewata Series' => 3,
-        'Rongot Series' => 4,
-        'Frozen Series' => 5,
-        'Drink' => 6,
+        'Lava Series' => 4,
+        'Rongot Series' => 5,
+        'Frozen Series' => 6,
+        'Drink' => 7,
     ];
 
     uksort($catalog, function($a, $b) use ($kat_priority) {
@@ -206,6 +240,17 @@ function get_default_static_catalog() {
             'Nasi Telur Brongot Ori' => ['prices' => ['Single' => 11000, 'Double' => 17000], 'icon' => 'fa-fire', 'img' => 'assets/images/fotoslide1.png', 'desc' => 'Telur dadar bakar saus brongot karamel khas Numanke.', 'has_spicy' => true],
             'Nasi Telur Brongot Keju' => ['prices' => ['Single' => 13000, 'Double' => 19000], 'icon' => 'fa-fire', 'img' => 'assets/images/fotoslide1.png', 'desc' => 'Telur bakar brongot bertabur keju cheddar gurih.', 'has_spicy' => true],
             'Nasi Telur Brongot Moza' => ['prices' => ['Single' => 15000, 'Double' => 21000], 'icon' => 'fa-fire', 'img' => 'assets/images/fotoslide1.png', 'desc' => 'Telur bakar brongot dengan mozzarella lumer menggoda.', 'has_spicy' => true],
+        ],
+        'Lava Series' => [
+            'Nasi Ayam Krispi Lava Ori' => ['prices' => ['Single' => 15000, 'Double' => 20000], 'icon' => 'fa-fire-flame-curved', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Ayam krispi renyah berbalut saus lava pedas manis asam spesial khas Numanke.', 'has_spicy' => true],
+            'Nasi Ayam Krispi Lava Keju' => ['prices' => ['Single' => 17000, 'Double' => 22000], 'icon' => 'fa-fire-flame-curved', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Ayam krispi saus lava pedas manis asam dengan taburan keju cheddar gurih.', 'has_spicy' => true],
+            'Nasi Ayam Krispi Lava Moza' => ['prices' => ['Single' => 19000, 'Double' => 24000], 'icon' => 'fa-fire-flame-curved', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Ayam krispi saus lava pedas manis asam berselimut keju mozzarella lumer.', 'has_spicy' => true],
+            'Nasi Jamur Krispi Lava Ori' => ['prices' => ['Single' => 12000, 'Double' => 16000], 'icon' => 'fa-fire-flame-curved', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Jamur krispi renyah berbalut saus lava pedas manis asam nikmat.', 'has_spicy' => true],
+            'Nasi Jamur Krispi Lava Keju' => ['prices' => ['Single' => 14000, 'Double' => 18000], 'icon' => 'fa-fire-flame-curved', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Jamur krispi saus lava pedas manis asam dengan taburan keju gurih.', 'has_spicy' => true],
+            'Nasi Jamur Krispi Lava Moza' => ['prices' => ['Single' => 16000, 'Double' => 20000], 'icon' => 'fa-fire-flame-curved', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Jamur krispi saus lava pedas manis asam dengan lelehan mozzarella.', 'has_spicy' => true],
+            'Nasi Ayam+Jamur Krispi Lava Ori' => ['prices' => ['Normal' => 19000], 'icon' => 'fa-fire-flame-curved', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Paket double mix ayam dan jamur krispi berbalut saus lava pedas manis asam.', 'has_spicy' => true],
+            'Nasi Ayam+Jamur Krispi Lava Keju' => ['prices' => ['Normal' => 21000], 'icon' => 'fa-fire-flame-curved', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Paket double mix ayam dan jamur krispi saus lava bertabur keju gurih.', 'has_spicy' => true],
+            'Nasi Ayam+Jamur Krispi Lava Moza' => ['prices' => ['Normal' => 23000], 'icon' => 'fa-fire-flame-curved', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Paket double mix ayam dan jamur krispi saus lava berselimut mozzarella.', 'has_spicy' => true],
         ],
         'Rongot Series' => [
             'Rongot Freeze Coklat' => ['prices' => ['Normal' => 11000], 'icon' => 'fa-ice-cream', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Roti panggang dingin isi coklat lumer lezat.', 'has_spicy' => false],
