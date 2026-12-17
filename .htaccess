@@ -1,0 +1,7 @@
+# Lindungi file sensitif agar tidak bisa diakses langsung melalui browser
+<FilesMatch "^\.env|db\.config\.php|\.git">
+    Require all denied
+</FilesMatch>
+
+# Nonaktifkan directory listing
+Options -Indexes
