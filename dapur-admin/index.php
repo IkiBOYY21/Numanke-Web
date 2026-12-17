@@ -1,16 +1,15 @@
 <?php
 // dapur-admin/index.php
-session_start();
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
-    header("Location: masuk.php");
-    exit();
-}
+require_once '../includes/security.php';
+require_admin_auth();
 
 require_once '../includes/db.php';
 require_once '../includes/content_manager.php';
 
-$start_date = isset($_GET['start_date']) ? $_GET['start_date'] : date('Y-m-d', strtotime('-7 days'));
-$end_date = isset($_GET['end_date']) ? $_GET['end_date'] : date('Y-m-d');
+$raw_start = $_GET['start_date'] ?? '';
+$raw_end = $_GET['end_date'] ?? '';
+$start_date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw_start) ? $raw_start : date('Y-m-d', strtotime('-7 days'));
+$end_date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw_end) ? $raw_end : date('Y-m-d');
 
 $total_omset = 0;
 $total_trx = 0;

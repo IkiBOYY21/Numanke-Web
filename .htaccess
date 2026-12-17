@@ -1,7 +1,20 @@
-# Lindungi file sensitif agar tidak bisa diakses langsung melalui browser
-<FilesMatch "^\.env|db\.config\.php|\.git">
+# Lindungi file sensitif & konfigurasi agar tidak bisa diakses langsung melalui browser
+<FilesMatch "^(\.env|db\.config\.php|\.git|.*\.sql|.*\.log)">
     Require all denied
 </FilesMatch>
 
+# Lindungi file JSON data internal agar tidak bisa dibaca langsung dari browser
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^data/.*\.json$ - [F,L]
+</IfModule>
+
 # Nonaktifkan directory listing
 Options -Indexes
+
+# Header keamanan dasar untuk seluruh request
+<IfModule mod_headers.c>
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

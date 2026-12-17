@@ -1,5 +1,8 @@
 <?php
-session_start();
+require_once '../includes/security.php';
+send_security_headers();
+start_secure_session();
+
 // Jika sudah login, langsung arahkan ke dashboard
 if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
     header("Location: index.php");
@@ -7,18 +10,54 @@ if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
 }
 
 $error = '';
+if (isset($_GET['timeout'])) {
+    $error = '<div class="alert-retro">Sesi Anda telah berakhir demi keamanan. Silakan masuk kembali.</div>';
+}
+
+$max_attempts = 5;
+$lockout_seconds = 300; // 5 menit
+$attempts = (int)($_SESSION['login_attempts'] ?? 0);
+$lock_until = (int)($_SESSION['login_lock_until'] ?? 0);
+
 if (isset($_POST['login'])) {
-    $username = $_POST['username'];
-    $password = $_POST['password'];
-    
-    // Kredensial statis untuk contoh
-    if ($username === 'admin' && $password === 'admin123') {
-        $_SESSION['role'] = 'admin';
-        $_SESSION['username'] = 'Admin Numanke';
-        header("Location: index.php");
-        exit();
+    if ($lock_until > time()) {
+        $sisa = ceil(($lock_until - time()) / 60);
+        $error = '<div class="alert-retro">Terlalu banyak percobaan gagal. Coba lagi dalam ' . $sisa . ' menit.</div>';
+    } elseif (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $error = '<div class="alert-retro">Sesi formulir tidak valid. Silakan muat ulang halaman.</div>';
     } else {
-        $error = '<div class="alert-retro">Username atau kata sandi salah!</div>';
+        $username = trim($_POST['username'] ?? '');
+        $password = $_POST['password'] ?? '';
+
+        // Kredensial dibaca dari .env (ADMIN_USER, ADMIN_PASS / ADMIN_PASS_HASH) dengan fallback default
+        $valid_user = get_env_var('ADMIN_USER', 'admin');
+        $valid_pass_hash = get_env_var('ADMIN_PASS_HASH', '');
+        $valid_pass_plain = get_env_var('ADMIN_PASS', 'admin123');
+
+        $user_ok = hash_equals($valid_user, $username);
+        $pass_ok = ($valid_pass_hash !== '')
+            ? password_verify($password, $valid_pass_hash)
+            : hash_equals($valid_pass_plain, $password);
+
+        if ($user_ok && $pass_ok) {
+            session_regenerate_id(true);
+            unset($_SESSION['login_attempts'], $_SESSION['login_lock_until']);
+            $_SESSION['role'] = 'admin';
+            $_SESSION['username'] = 'Admin Numanke';
+            $_SESSION['last_activity'] = time();
+            header("Location: index.php");
+            exit();
+        } else {
+            $attempts++;
+            $_SESSION['login_attempts'] = $attempts;
+            if ($attempts >= $max_attempts) {
+                $_SESSION['login_lock_until'] = time() + $lockout_seconds;
+                $error = '<div class="alert-retro">Terlalu banyak percobaan gagal. Akses dikunci 5 menit.</div>';
+            } else {
+                $sisa_coba = $max_attempts - $attempts;
+                $error = '<div class="alert-retro">Username atau kata sandi salah! (Sisa percobaan: ' . $sisa_coba . ')</div>';
+            }
+        }
     }
 }
 ?>
@@ -167,6 +206,7 @@ if (isset($_POST['login'])) {
         <div class="subtitle">Panel Khusus Pengelola Restoran</div>
         <?php echo $error; ?>
         <form method="POST" action="">
+            <?php echo csrf_field(); ?>
             <div class="form-group">
                 <label>Username</label>
                 <input type="text" name="username" required placeholder="Masukkan username">

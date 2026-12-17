@@ -1,10 +1,8 @@
 <?php  
 // dapur-admin/manage_orders.php
-session_start();  
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {  
-    header("Location: masuk.php");  
-    exit();  
-}  
+require_once '../includes/security.php';
+require_admin_auth();
+
 require_once '../includes/db.php';  
   
 $pesan = '';
@@ -16,30 +14,42 @@ if (!$db_ready) {
 
 // 1. KOSONGKAN SEMUA PESANAN
 if ($db_ready && isset($_POST['kosongkan_pesanan'])) {  
-    $conn->query("SET FOREIGN_KEY_CHECKS = 0"); 
-    $conn->query("TRUNCATE TABLE order_items"); 
-    $conn->query("TRUNCATE TABLE orders");
-    $conn->query("SET FOREIGN_KEY_CHECKS = 1"); 
-    header("Location: manage_orders.php?sukses=reset");  
-    exit();  
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $pesan = "<div class='toast-notice' style='border-left-color:#ef4444;'><i class='fa-solid fa-shield-halved text-danger fs-5'></i> <div>Token keamanan tidak valid.</div></div>";
+    } else {
+        $conn->query("SET FOREIGN_KEY_CHECKS = 0"); 
+        $conn->query("TRUNCATE TABLE order_items"); 
+        $conn->query("TRUNCATE TABLE orders");
+        $conn->query("SET FOREIGN_KEY_CHECKS = 1"); 
+        header("Location: manage_orders.php?sukses=reset");  
+        exit();  
+    }
 }  
 
 // 2. HAPUS PESANAN TUNGGAL
 if ($db_ready && isset($_GET['hapus_order'])) {
     $del_id = (int)$_GET['hapus_order'];
-    $conn->query("DELETE FROM order_items WHERE order_id = '$del_id'");
-    $conn->query("DELETE FROM orders WHERE id = '$del_id'");
+    $conn->query("DELETE FROM order_items WHERE order_id = $del_id");
+    $conn->query("DELETE FROM orders WHERE id = $del_id");
     header("Location: manage_orders.php?sukses=hapus");
     exit();
 }
   
 // 3. UPDATE STATUS PESANAN
 if ($db_ready && isset($_POST['update_status'])) {  
-    $order_id = (int)$_POST['order_id'];  
-    $new_status = $conn->real_escape_string($_POST['status']);  
-    $conn->query("UPDATE orders SET status = '$new_status' WHERE id = '$order_id'");  
-    header("Location: manage_orders.php?sukses=update");  
-    exit();  
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $pesan = "<div class='toast-notice' style='border-left-color:#ef4444;'><i class='fa-solid fa-shield-halved text-danger fs-5'></i> <div>Token keamanan tidak valid.</div></div>";
+    } else {
+        $order_id = (int)$_POST['order_id'];  
+        $allowed_statuses = ['Menunggu', 'Diproses', 'Selesai', 'Dibatalkan'];
+        $raw_status = trim($_POST['status'] ?? 'Menunggu');
+        if (in_array($raw_status, $allowed_statuses, true)) {
+            $new_status = $conn->real_escape_string($raw_status);  
+            $conn->query("UPDATE orders SET status = '$new_status' WHERE id = $order_id");  
+        }
+        header("Location: manage_orders.php?sukses=update");  
+        exit();  
+    }
 }  
 
 if (isset($_GET['sukses'])) {
@@ -158,6 +168,7 @@ if ($db_ready && !empty($order_ids)) {
                 <span>Auto-Sync Aktif</span>
             </span>
             <form method="POST" onsubmit="return confirm('Peringatan: Yakin ingin MENGHAPUS SEMUA data pesanan secara permanen? Data tidak dapat dipulihkan.');" style="margin:0;">  
+                <?php echo csrf_field(); ?>
                 <button type="submit" name="kosongkan_pesanan" class="admin-btn admin-btn-danger" style="padding: 10px 18px; font-size: 0.85rem;">
                     <i class="fa-solid fa-trash-can"></i> Kosongkan Riwayat
                 </button>  
@@ -379,6 +390,7 @@ if ($db_ready && !empty($order_ids)) {
                                 
                                 <td style="text-align: center;">  
                                     <form method="POST" style="display: inline-flex; align-items: center; gap: 6px; margin: 0;">  
+                                        <?php echo csrf_field(); ?>
                                         <input type="hidden" name="order_id" value="<?php echo $row['id']; ?>">  
                                         <select name="status" class="order-status-select">  
                                             <option value="Menunggu" <?php if($normalized_status == 'Menunggu') echo 'selected'; ?>>Menunggu</option>  

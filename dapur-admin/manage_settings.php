@@ -1,16 +1,16 @@
 <?php
 // dapur-admin/manage_settings.php
-session_start();
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
-    header("Location: masuk.php");
-    exit();
-}
+require_once '../includes/security.php';
+require_admin_auth();
 
 require_once '../includes/content_manager.php';
 
 $message = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_settings'])) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        die("Token keamanan tidak valid. Silakan muat ulang halaman.");
+    }
     $marquee_raw = trim($_POST['marquee_items'] ?? '');
     $marquee_arr = array_filter(array_map('trim', explode("\n", $marquee_raw)));
 
@@ -138,6 +138,7 @@ $admin_reviews = !empty($settings['custom_reviews']) ? $settings['custom_reviews
     </div>
 
     <form method="POST" id="formSettings">
+        <?php echo csrf_field(); ?>
         <input type="hidden" name="save_settings" value="1">
 
         <!-- 1. PENGUMUMAN ATAS & PITA BERJALAN -->

@@ -1,10 +1,8 @@
 <?php  
 // dapur-admin/manage_menu.php
-session_start();  
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {  
-    header("Location: masuk.php");  
-    exit();  
-}  
+require_once '../includes/security.php';
+require_admin_auth();
+
 require_once '../includes/db.php';  
 require_once '../includes/menu_manager.php';
   
@@ -150,24 +148,35 @@ if ($db_ready) {
 // 2. LOGIKA TAMBAH MENU
 // =========================================================================
 if ($db_ready && isset($_POST['tambah_menu'])) {  
-    $nama = $conn->real_escape_string($_POST['name']);  
-    $kategori = $conn->real_escape_string($_POST['kategori']);   
-    $desc = $conn->real_escape_string($_POST['description']);  
-    $harga = (float)$conn->real_escape_string($_POST['price']);  
-    $image_name = "default.png";  
-  
-    if (isset($_FILES['image_file']) && $_FILES['image_file']['error'] == 0) {  
-        $target_dir = "../assets/images/menu/";  
-        if (!is_dir($target_dir)) { mkdir($target_dir, 0777, true); }  
-        $file_extension = pathinfo($_FILES['image_file']['name'], PATHINFO_EXTENSION);  
-        $image_name = time() . "_" . preg_replace("/[^a-zA-Z0-9]/", "", $nama) . "." . $file_extension;  
-        move_uploaded_file($_FILES['image_file']['tmp_name'], $target_dir . $image_name);  
-    }  
-  
-    if ($conn->query("INSERT INTO menu (name, kategori, description, price, image_url) VALUES ('$nama', '$kategori', '$desc', '$harga', '$image_name')")) {  
-        $pesan = "<div class='toast-notice' style='border-left-color:#10b981;'><i class='fa-solid fa-circle-check text-success fs-5'></i> <div><strong>Berhasil!</strong> Menu <b>" . htmlspecialchars($nama) . "</b> berhasil ditambahkan.</div></div>";  
-    } else {  
-        $pesan = "<div class='toast-notice' style='border-left-color:#ef4444;'><i class='fa-solid fa-circle-exclamation text-danger fs-5'></i> <div><strong>Gagal!</strong> " . $conn->error . "</div></div>";  
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $pesan = "<div class='toast-notice' style='border-left-color:#ef4444;'><i class='fa-solid fa-shield-halved text-danger fs-5'></i> <div><strong>Ditolak!</strong> Token keamanan tidak valid. Muat ulang halaman.</div></div>";
+    } else {
+        $nama = $conn->real_escape_string(trim($_POST['name'] ?? ''));  
+        $kategori = $conn->real_escape_string(trim($_POST['kategori'] ?? ''));   
+        $desc = $conn->real_escape_string(trim($_POST['description'] ?? ''));  
+        $harga = (float)($_POST['price'] ?? 0);  
+        $image_name = "default.png";  
+        $upload_err = '';
+      
+        if (isset($_FILES['image_file']) && $_FILES['image_file']['error'] == 0) {  
+            $check = validate_safe_image_upload($_FILES['image_file']);
+            if ($check['ok']) {
+                $target_dir = "../assets/images/menu/";  
+                if (!is_dir($target_dir)) { mkdir($target_dir, 0755, true); }  
+                $image_name = time() . "_" . preg_replace("/[^a-zA-Z0-9]/", "", $nama) . "." . $check['ext'];  
+                move_uploaded_file($_FILES['image_file']['tmp_name'], $target_dir . $image_name);  
+            } else {
+                $upload_err = $check['error'];
+            }
+        }  
+      
+        if ($upload_err !== '') {
+            $pesan = "<div class='toast-notice' style='border-left-color:#ef4444;'><i class='fa-solid fa-circle-exclamation text-danger fs-5'></i> <div><strong>Upload Ditolak!</strong> " . htmlspecialchars($upload_err) . "</div></div>";
+        } elseif ($conn->query("INSERT INTO menu (name, kategori, description, price, image_url) VALUES ('$nama', '$kategori', '$desc', '$harga', '$image_name')")) {  
+            $pesan = "<div class='toast-notice' style='border-left-color:#10b981;'><i class='fa-solid fa-circle-check text-success fs-5'></i> <div><strong>Berhasil!</strong> Menu <b>" . htmlspecialchars($nama) . "</b> berhasil ditambahkan.</div></div>";  
+        } else {  
+            $pesan = "<div class='toast-notice' style='border-left-color:#ef4444;'><i class='fa-solid fa-circle-exclamation text-danger fs-5'></i> <div><strong>Gagal!</strong> " . htmlspecialchars($conn->error) . "</div></div>";  
+        }
     }  
 }  
 
@@ -175,40 +184,55 @@ if ($db_ready && isset($_POST['tambah_menu'])) {
 // 3. LOGIKA EDIT MENU
 // =========================================================================
 if ($db_ready && isset($_POST['edit_menu'])) {  
-    $id = $conn->real_escape_string($_POST['id_menu']);  
-    $nama = $conn->real_escape_string($_POST['name']);  
-    $kategori = $conn->real_escape_string($_POST['kategori']);   
-    $desc = $conn->real_escape_string($_POST['description']);  
-    $harga = (float)$conn->real_escape_string($_POST['price']);  
-  
-    if (isset($_FILES['image_file']) && $_FILES['image_file']['error'] == 0) {  
-        $target_dir = "../assets/images/menu/";  
-        if (!is_dir($target_dir)) { mkdir($target_dir, 0777, true); }  
-        $file_extension = pathinfo($_FILES['image_file']['name'], PATHINFO_EXTENSION);  
-        $image_name = time() . "_" . preg_replace("/[^a-zA-Z0-9]/", "", $nama) . "." . $file_extension;  
-        move_uploaded_file($_FILES['image_file']['tmp_name'], $target_dir . $image_name);  
-        
-        $old_img = $conn->query("SELECT image_url FROM menu WHERE id='$id'")->fetch_assoc()['image_url'];
-        if ($old_img != 'default.png' && file_exists($target_dir . $old_img)) { unlink($target_dir . $old_img); }
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $pesan = "<div class='toast-notice' style='border-left-color:#ef4444;'><i class='fa-solid fa-shield-halved text-danger fs-5'></i> <div><strong>Ditolak!</strong> Token keamanan tidak valid. Muat ulang halaman.</div></div>";
+    } else {
+        $id = (int)($_POST['id_menu'] ?? 0);  
+        $nama = $conn->real_escape_string(trim($_POST['name'] ?? ''));  
+        $kategori = $conn->real_escape_string(trim($_POST['kategori'] ?? ''));   
+        $desc = $conn->real_escape_string(trim($_POST['description'] ?? ''));  
+        $harga = (float)($_POST['price'] ?? 0);  
+        $upload_err = '';
+      
+        if (isset($_FILES['image_file']) && $_FILES['image_file']['error'] == 0) {  
+            $check = validate_safe_image_upload($_FILES['image_file']);
+            if ($check['ok']) {
+                $target_dir = "../assets/images/menu/";  
+                if (!is_dir($target_dir)) { mkdir($target_dir, 0755, true); }  
+                $image_name = time() . "_" . preg_replace("/[^a-zA-Z0-9]/", "", $nama) . "." . $check['ext'];  
+                move_uploaded_file($_FILES['image_file']['tmp_name'], $target_dir . $image_name);  
+                
+                $old_res = $conn->query("SELECT image_url FROM menu WHERE id=$id");
+                $old_img = ($old_res && $r_old = $old_res->fetch_assoc()) ? $r_old['image_url'] : '';
+                if ($old_img && $old_img != 'default.png' && file_exists($target_dir . $old_img)) { @unlink($target_dir . $old_img); }
 
-        $conn->query("UPDATE menu SET name='$nama', kategori='$kategori', description='$desc', price='$harga', image_url='$image_name' WHERE id='$id'");
-    } else {  
-        $conn->query("UPDATE menu SET name='$nama', kategori='$kategori', description='$desc', price='$harga' WHERE id='$id'");
-    }  
-    $pesan = "<div class='toast-notice' style='border-left-color:#10b981;'><i class='fa-solid fa-circle-check text-success fs-5'></i> <div><strong>Berhasil!</strong> Data menu telah diperbarui.</div></div>";  
+                $conn->query("UPDATE menu SET name='$nama', kategori='$kategori', description='$desc', price='$harga', image_url='$image_name' WHERE id=$id");
+            } else {
+                $upload_err = $check['error'];
+            }
+        } else {  
+            $conn->query("UPDATE menu SET name='$nama', kategori='$kategori', description='$desc', price='$harga' WHERE id=$id");
+        }
+        if ($upload_err !== '') {
+            $pesan = "<div class='toast-notice' style='border-left-color:#ef4444;'><i class='fa-solid fa-circle-exclamation text-danger fs-5'></i> <div><strong>Upload Ditolak!</strong> " . htmlspecialchars($upload_err) . "</div></div>";
+        } else {
+            $pesan = "<div class='toast-notice' style='border-left-color:#10b981;'><i class='fa-solid fa-circle-check text-success fs-5'></i> <div><strong>Berhasil!</strong> Data menu telah diperbarui.</div></div>";  
+        }
+    }
 }
 
 // =========================================================================
 // 4. LOGIKA HAPUS MENU
 // =========================================================================
 if ($db_ready && isset($_GET['hapus'])) {  
-    $id_hapus = $conn->real_escape_string($_GET['hapus']);  
-    $img_row = $conn->query("SELECT image_url FROM menu WHERE id = '$id_hapus'")->fetch_assoc();  
+    $id_hapus = (int)$_GET['hapus'];  
+    $img_res = $conn->query("SELECT image_url FROM menu WHERE id = $id_hapus");
+    $img_row = $img_res ? $img_res->fetch_assoc() : null;  
     if($img_row) {  
         $file_path = "../assets/images/menu/" . $img_row['image_url'];  
-        if(file_exists($file_path) && $img_row['image_url'] != 'default.png') { unlink($file_path); }  
+        if(file_exists($file_path) && $img_row['image_url'] != 'default.png') { @unlink($file_path); }  
     }  
-    $conn->query("DELETE FROM menu WHERE id = '$id_hapus'");  
+    $conn->query("DELETE FROM menu WHERE id = $id_hapus");  
     header("Location: manage_menu.php?sukses=hapus");  
     exit();  
 }  
@@ -451,6 +475,7 @@ if ($res_all) {
         </div>
 
         <form method="POST" action="manage_menu.php" enctype="multipart/form-data">  
+            <?php echo csrf_field(); ?>
             <?php if($edit_mode): ?>
                 <input type="hidden" name="id_menu" value="<?php echo $data_edit['id']; ?>">
             <?php endif; ?>

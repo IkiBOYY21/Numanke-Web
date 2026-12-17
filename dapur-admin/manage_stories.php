@@ -1,10 +1,7 @@
 <?php
 // dapur-admin/manage_stories.php
-session_start();
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
-    header("Location: masuk.php");
-    exit();
-}
+require_once '../includes/security.php';
+require_admin_auth();
 
 require_once '../includes/content_manager.php';
 
@@ -13,69 +10,82 @@ $message_type = 'success';
 
 // Handle Form Actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action = $_POST['action'] ?? '';
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $message = "Token keamanan tidak valid. Silakan muat ulang halaman.";
+        $message_type = 'error';
+    } else {
+        $action = $_POST['action'] ?? '';
 
-    if ($action === 'save_story') {
-        $id = trim($_POST['id'] ?? '');
-        $title = trim($_POST['title'] ?? '');
-        $subtitle = trim($_POST['subtitle'] ?? '');
-        $category = trim($_POST['category'] ?? 'Cerita Dapur');
-        $badge = trim($_POST['badge'] ?? 'Spesial');
-        $date = trim($_POST['date'] ?? date('d F Y'));
-        $summary = trim($_POST['summary'] ?? '');
-        $content = trim($_POST['content'] ?? '');
-        $order = (int)($_POST['order'] ?? 1);
-        $status = $_POST['status'] ?? 'aktif';
-        $image = trim($_POST['existing_image'] ?? 'assets/images/filosofi1.JPG');
+        if ($action === 'save_story') {
+            $id = trim($_POST['id'] ?? '');
+            $title = trim($_POST['title'] ?? '');
+            $subtitle = trim($_POST['subtitle'] ?? '');
+            $category = trim($_POST['category'] ?? 'Cerita Dapur');
+            $badge = trim($_POST['badge'] ?? 'Spesial');
+            $date = trim($_POST['date'] ?? date('d F Y'));
+            $summary = trim($_POST['summary'] ?? '');
+            $content = trim($_POST['content'] ?? '');
+            $order = (int)($_POST['order'] ?? 1);
+            $status = ($_POST['status'] ?? 'aktif') === 'draft' ? 'draft' : 'aktif';
+            $image = trim($_POST['existing_image'] ?? 'assets/images/filosofi1.JPG');
 
-        // Handle Image Upload if provided
-        if (isset($_FILES['story_image']) && $_FILES['story_image']['error'] === UPLOAD_ERR_OK) {
-            $fileTmp = $_FILES['story_image']['tmp_name'];
-            $fileName = time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $_FILES['story_image']['name']);
-            $targetDir = __DIR__ . '/../assets/images/';
-            $targetPath = $targetDir . $fileName;
+            // Handle Image Upload safely
+            $upload_error = '';
+            if (isset($_FILES['story_image']) && $_FILES['story_image']['error'] === UPLOAD_ERR_OK) {
+                $check = validate_safe_image_upload($_FILES['story_image']);
+                if ($check['ok']) {
+                    $fileName = time() . '_' . bin2hex(random_bytes(4)) . '.' . $check['ext'];
+                    $targetDir = __DIR__ . '/../assets/images/';
+                    $targetPath = $targetDir . $fileName;
 
-            if (move_uploaded_file($fileTmp, $targetPath)) {
-                $image = 'assets/images/' . $fileName;
+                    if (move_uploaded_file($_FILES['story_image']['tmp_name'], $targetPath)) {
+                        $image = 'assets/images/' . $fileName;
+                    }
+                } else {
+                    $upload_error = $check['error'];
+                }
+            } elseif (!empty($_POST['image_url'])) {
+                $image = trim($_POST['image_url']);
             }
-        } elseif (!empty($_POST['image_url'])) {
-            $image = trim($_POST['image_url']);
-        }
 
-        if (!empty($title)) {
-            $story_data = [
-                'id' => $id,
-                'title' => $title,
-                'subtitle' => $subtitle,
-                'category' => $category,
-                'badge' => $badge,
-                'date' => $date,
-                'image' => $image,
-                'summary' => $summary,
-                'content' => $content,
-                'order' => $order,
-                'status' => $status
-            ];
+            if ($upload_error !== '') {
+                $message = $upload_error;
+                $message_type = 'error';
+            } elseif (!empty($title)) {
+                $story_data = [
+                    'id' => $id,
+                    'title' => $title,
+                    'subtitle' => $subtitle,
+                    'category' => $category,
+                    'badge' => $badge,
+                    'date' => $date,
+                    'image' => $image,
+                    'summary' => $summary,
+                    'content' => $content,
+                    'order' => $order,
+                    'status' => $status
+                ];
 
-            save_story($story_data);
-            $message = !empty($id) ? "Cerita / Berita berhasil diperbarui!" : "Cerita / Berita baru berhasil ditambahkan!";
-        } else {
-            $message = "Judul cerita tidak boleh kosong!";
-            $message_type = 'error';
-        }
-    } elseif ($action === 'delete_story') {
-        $id = $_POST['id'] ?? '';
-        if (!empty($id)) {
-            delete_story($id);
-            $message = "Cerita berhasil dihapus!";
-        }
-    } elseif ($action === 'toggle_status') {
-        $id = $_POST['id'] ?? '';
-        $story = get_story_by_id($id);
-        if ($story) {
-            $story['status'] = ($story['status'] === 'aktif') ? 'draft' : 'aktif';
-            save_story($story);
-            $message = "Status cerita berhasil diubah menjadi: " . strtoupper($story['status']);
+                save_story($story_data);
+                $message = !empty($id) ? "Cerita / Berita berhasil diperbarui!" : "Cerita / Berita baru berhasil ditambahkan!";
+            } else {
+                $message = "Judul cerita tidak boleh kosong!";
+                $message_type = 'error';
+            }
+        } elseif ($action === 'delete_story') {
+            $id = $_POST['id'] ?? '';
+            if (!empty($id)) {
+                delete_story($id);
+                $message = "Cerita berhasil dihapus!";
+            }
+        } elseif ($action === 'toggle_status') {
+            $id = $_POST['id'] ?? '';
+            $story = get_story_by_id($id);
+            if ($story) {
+                $story['status'] = ($story['status'] === 'aktif') ? 'draft' : 'aktif';
+                save_story($story);
+                $message = "Status cerita berhasil diubah menjadi: " . strtoupper($story['status']);
+            }
         }
     }
 }
@@ -243,6 +253,7 @@ $draft_stories = $total_stories - $active_stories;
                                 <div class="story-actions-group">
                                     <!-- Toggle Status Button -->
                                     <form method="POST" style="display: inline;">
+                                        <?php echo csrf_field(); ?>
                                         <input type="hidden" name="action" value="toggle_status">
                                         <input type="hidden" name="id" value="<?php echo htmlspecialchars($st['id']); ?>">
                                         <button type="submit" class="admin-btn admin-btn-secondary" style="padding: 6px 10px; font-size: 0.8rem;" title="Ubah Aktif/Draft">
@@ -257,6 +268,7 @@ $draft_stories = $total_stories - $active_stories;
 
                                     <!-- Delete Button -->
                                     <form method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus cerita ini?');" style="display: inline;">
+                                        <?php echo csrf_field(); ?>
                                         <input type="hidden" name="action" value="delete_story">
                                         <input type="hidden" name="id" value="<?php echo htmlspecialchars($st['id']); ?>">
                                         <button type="submit" class="admin-btn admin-btn-danger" style="padding: 6px 10px; font-size: 0.8rem;" title="Hapus">
@@ -286,6 +298,7 @@ $draft_stories = $total_stories - $active_stories;
         </div>
 
         <form method="POST" enctype="multipart/form-data" id="storyForm">
+            <?php echo csrf_field(); ?>
             <input type="hidden" name="action" value="save_story">
             <input type="hidden" name="id" id="storyId" value="">
             <input type="hidden" name="existing_image" id="storyExistingImage" value="">

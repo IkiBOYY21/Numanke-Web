@@ -1,0 +1,4 @@
+# Nonaktifkan eksekusi skrip PHP di folder assets (anti backdoor/shell upload)
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|php8|phar|pl|py|cgi)$">
+    Require all denied
+</FilesMatch>
