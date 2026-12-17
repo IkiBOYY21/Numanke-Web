@@ -31,7 +31,7 @@ foreach ($env_candidates as $env_file) {
         $db_env_found = true;
         $lines = file($env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         foreach ($lines as $line) {
-            $line = trim($line);
+            $line = preg_replace('/^\xEF\xBB\xBF/', '', trim($line));
             if ($line === '' || strpos($line, '#') === 0 || strpos($line, '=') === false) continue;
             list($k, $v) = explode('=', $line, 2);
             $k = trim($k);

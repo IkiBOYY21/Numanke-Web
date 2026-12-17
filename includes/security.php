@@ -16,16 +16,28 @@ function get_env_config() {
     if ($env_cache !== null) return $env_cache;
 
     $env_cache = [];
-    $env_file = __DIR__ . '/../.env';
-    if (file_exists($env_file)) {
-        $lines = @file($env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        if (is_array($lines)) {
-            foreach ($lines as $line) {
-                $line = trim($line);
-                if ($line === '' || strpos($line, '#') === 0 || strpos($line, '=') === false) continue;
-                list($k, $v) = explode('=', $line, 2);
-                $env_cache[trim($k)] = trim($v, " \t\n\r\0\x0B\"'");
+    $env_candidates = [
+        __DIR__ . '/../.env',
+        __DIR__ . '/.env',
+        __DIR__ . '/../../.env'
+    ];
+    foreach ($env_candidates as $env_file) {
+        if (file_exists($env_file)) {
+            $lines = @file($env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            if (is_array($lines)) {
+                foreach ($lines as $line) {
+                    $line = preg_replace('/^\xEF\xBB\xBF/', '', trim($line));
+                    if ($line === '' || strpos($line, '#') === 0 || strpos($line, '=') === false) continue;
+                    list($k, $v) = explode('=', $line, 2);
+                    $k = trim($k);
+                    $v = trim($v);
+                    if ((substr($v, 0, 1) === '"' && substr($v, -1) === '"') || (substr($v, 0, 1) === "'" && substr($v, -1) === "'")) {
+                        $v = substr($v, 1, -1);
+                    }
+                    $env_cache[$k] = $v;
+                }
             }
+            break;
         }
     }
     return $env_cache;
