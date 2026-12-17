@@ -12,7 +12,7 @@ $pesan = '';
 $db_ready = (isset($conn) && $conn instanceof mysqli && !$conn->connect_error);
 
 if (!$db_ready) {
-    $pesan = "<div class='toast-notice' style='border-left-color:#f59f00;'><i class='fa-solid fa-triangle-exclamation text-warning fs-5'></i> <div><strong>Mode Offline DB:</strong> Koneksi database MySQL belum terhubung. Periksa pengaturan di <code>includes/db.php</code> atau <code>includes/db.config.php</code>.</div></div>";
+    $pesan = "<div class='toast-notice' onclick='this.style.display=\"none\"' style='border-left-color:#f59f00;'><i class='fa-solid fa-triangle-exclamation text-warning fs-5'></i> <div><strong>Mode Offline DB:</strong> Isi kredensial DB Hostinger di <code>includes/db.config.php</code> untuk menyimpan perubahan. <small style='opacity:0.7;'>(Tap untuk tutup)</small></div></div>";
 }
 
 // =========================================================================
