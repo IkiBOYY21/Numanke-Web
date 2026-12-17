@@ -8,9 +8,14 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
 require_once '../includes/db.php';  
   
 $pesan = '';
+$db_ready = (isset($conn) && $conn instanceof mysqli && !$conn->connect_error);
+
+if (!$db_ready) {
+    $pesan = "<div class='toast-notice' style='border-left-color:#f59f00;'><i class='fa-solid fa-triangle-exclamation text-warning fs-5'></i> <div><strong>Mode Offline DB:</strong> Koneksi database MySQL belum terhubung. Periksa pengaturan di <code>includes/db.php</code> atau <code>includes/db.config.php</code>.</div></div>";
+}
 
 // 1. KOSONGKAN SEMUA PESANAN
-if (isset($_POST['kosongkan_pesanan'])) {  
+if ($db_ready && isset($_POST['kosongkan_pesanan'])) {  
     $conn->query("SET FOREIGN_KEY_CHECKS = 0"); 
     $conn->query("TRUNCATE TABLE order_items"); 
     $conn->query("TRUNCATE TABLE orders");
@@ -20,7 +25,7 @@ if (isset($_POST['kosongkan_pesanan'])) {
 }  
 
 // 2. HAPUS PESANAN TUNGGAL
-if (isset($_GET['hapus_order'])) {
+if ($db_ready && isset($_GET['hapus_order'])) {
     $del_id = (int)$_GET['hapus_order'];
     $conn->query("DELETE FROM order_items WHERE order_id = '$del_id'");
     $conn->query("DELETE FROM orders WHERE id = '$del_id'");
@@ -29,7 +34,7 @@ if (isset($_GET['hapus_order'])) {
 }
   
 // 3. UPDATE STATUS PESANAN
-if (isset($_POST['update_status'])) {  
+if ($db_ready && isset($_POST['update_status'])) {  
     $order_id = (int)$_POST['order_id'];  
     $new_status = $conn->real_escape_string($_POST['status']);  
     $conn->query("UPDATE orders SET status = '$new_status' WHERE id = '$order_id'");  
@@ -54,13 +59,13 @@ $stat_processing = 0;
 $stat_completed = 0;
 $stat_total_revenue = 0;
 
-$q_order_stats = $conn->query("SELECT 
+$q_order_stats = $db_ready ? $conn->query("SELECT 
     COUNT(*) as total,
     COUNT(CASE WHEN status IN ('Menunggu', 'pending') THEN 1 END) as pending,
     COUNT(CASE WHEN status IN ('Diproses', 'processing') THEN 1 END) as processing,
     COUNT(CASE WHEN status IN ('Selesai', 'completed') THEN 1 END) as completed,
     SUM(CASE WHEN status IN ('Selesai', 'completed') THEN total_price ELSE 0 END) as omset
-FROM orders");
+FROM orders") : false;
 
 if ($q_order_stats && $s_row = $q_order_stats->fetch_assoc()) {
     $stat_total = (int)$s_row['total'];
@@ -71,19 +76,21 @@ if ($q_order_stats && $s_row = $q_order_stats->fetch_assoc()) {
 }
 
 // 5. QUERY SELURUH DATA PESANAN & RINCIAN ITEM
-$query = "SELECT * FROM orders ORDER BY order_date DESC";  
-$result = $conn->query($query);
 $orders_list = [];
 $order_ids = [];
-if ($result) {
-    while($r = $result->fetch_assoc()) {
-        $orders_list[] = $r;
-        $order_ids[] = (int)$r['id'];
+if ($db_ready) {
+    $query = "SELECT * FROM orders ORDER BY order_date DESC";  
+    $result = $conn->query($query);
+    if ($result) {
+        while($r = $result->fetch_assoc()) {
+            $orders_list[] = $r;
+            $order_ids[] = (int)$r['id'];
+        }
     }
 }
 
 $items_by_order = [];
-if (!empty($order_ids)) {
+if ($db_ready && !empty($order_ids)) {
     $ids_str = implode(',', $order_ids);
     $q_items = $conn->query("SELECT * FROM order_items WHERE order_id IN ($ids_str) ORDER BY id ASC");
     if ($q_items) {

@@ -9,11 +9,16 @@ require_once '../includes/db.php';
 require_once '../includes/menu_manager.php';
   
 $pesan = '';  
+$db_ready = (isset($conn) && $conn instanceof mysqli && !$conn->connect_error);
+
+if (!$db_ready) {
+    $pesan = "<div class='toast-notice' style='border-left-color:#f59f00;'><i class='fa-solid fa-triangle-exclamation text-warning fs-5'></i> <div><strong>Mode Offline DB:</strong> Koneksi database MySQL belum terhubung. Periksa pengaturan di <code>includes/db.php</code> atau <code>includes/db.config.php</code>.</div></div>";
+}
 
 // =========================================================================
 // 1. AUTO-INJECT INSTAN (Tanpa klik tombol)
 // =========================================================================
-$cek_awal = $conn->query("SELECT id FROM menu WHERE name LIKE '%Nasi Ayam Geprek Ori%' LIMIT 1");
+$cek_awal = $db_ready ? $conn->query("SELECT id FROM menu WHERE name LIKE '%Nasi Ayam Geprek Ori%' LIMIT 1") : false;
 if ($cek_awal && $cek_awal->num_rows == 0) {
     $semua_menu_statis = [
         'Geprek Series' => [  
@@ -137,12 +142,14 @@ if ($cek_awal && $cek_awal->num_rows == 0) {
 }
 
 // Auto-inject Lava Series jika belum ada di database
-ensure_lava_series_in_db($conn);
+if ($db_ready) {
+    ensure_lava_series_in_db($conn);
+}
 
 // =========================================================================
 // 2. LOGIKA TAMBAH MENU
 // =========================================================================
-if (isset($_POST['tambah_menu'])) {  
+if ($db_ready && isset($_POST['tambah_menu'])) {  
     $nama = $conn->real_escape_string($_POST['name']);  
     $kategori = $conn->real_escape_string($_POST['kategori']);   
     $desc = $conn->real_escape_string($_POST['description']);  
@@ -167,7 +174,7 @@ if (isset($_POST['tambah_menu'])) {
 // =========================================================================
 // 3. LOGIKA EDIT MENU
 // =========================================================================
-if (isset($_POST['edit_menu'])) {  
+if ($db_ready && isset($_POST['edit_menu'])) {  
     $id = $conn->real_escape_string($_POST['id_menu']);  
     $nama = $conn->real_escape_string($_POST['name']);  
     $kategori = $conn->real_escape_string($_POST['kategori']);   
@@ -194,7 +201,7 @@ if (isset($_POST['edit_menu'])) {
 // =========================================================================
 // 4. LOGIKA HAPUS MENU
 // =========================================================================
-if (isset($_GET['hapus'])) {  
+if ($db_ready && isset($_GET['hapus'])) {  
     $id_hapus = $conn->real_escape_string($_GET['hapus']);  
     $img_row = $conn->query("SELECT image_url FROM menu WHERE id = '$id_hapus'")->fetch_assoc();  
     if($img_row) {  
@@ -216,10 +223,13 @@ if (isset($_GET['sukses']) && $_GET['sukses'] == 'init') {
 // Cek Jika Sedang Mode Edit
 $edit_mode = false;
 $data_edit = null;
-if (isset($_GET['edit'])) {
-    $edit_mode = true;
+if ($db_ready && isset($_GET['edit'])) {
     $id_edit = $conn->real_escape_string($_GET['edit']);
-    $data_edit = $conn->query("SELECT * FROM menu WHERE id = '$id_edit'")->fetch_assoc();
+    $res_edit = $conn->query("SELECT * FROM menu WHERE id = '$id_edit'");
+    $data_edit = $res_edit ? $res_edit->fetch_assoc() : null;
+    if ($data_edit) {
+        $edit_mode = true;
+    }
 }
 
 // =========================================================================
@@ -228,7 +238,7 @@ if (isset($_GET['edit'])) {
 $canonical_categories = ['Geprek Series', 'Dewata Series', 'Brongot Series', 'Lava Series', 'Rongot Series', 'Frozen Series', 'Drink'];
 $kategori_list = $canonical_categories;
 
-$res_kat_db = $conn->query("SELECT DISTINCT kategori FROM menu WHERE kategori != '' AND kategori IS NOT NULL ORDER BY kategori ASC");
+$res_kat_db = $db_ready ? $conn->query("SELECT DISTINCT kategori FROM menu WHERE kategori != '' AND kategori IS NOT NULL ORDER BY kategori ASC") : false;
 if($res_kat_db) {
     while($r = $res_kat_db->fetch_assoc()) {
         if(!in_array($r['kategori'], $kategori_list)) {
@@ -243,9 +253,9 @@ $stat_total_porsi = 0;
 $stat_min_price = 0;
 $stat_max_price = 0;
 
-$q_stats = $conn->query("SELECT COUNT(*) as total, 
+$q_stats = $db_ready ? $conn->query("SELECT COUNT(*) as total, 
     COUNT(CASE WHEN name LIKE '%[Single]%' OR name LIKE '%[Double]%' THEN 1 END) as porsi,
-    MIN(price) as min_p, MAX(price) as max_p FROM menu");
+    MIN(price) as min_p, MAX(price) as max_p FROM menu") : false;
 if ($q_stats && $srow = $q_stats->fetch_assoc()) {
     $stat_total_menu = (int)$srow['total'];
     $stat_total_porsi = (int)$srow['porsi'];
@@ -265,7 +275,7 @@ $query_all = "SELECT * FROM menu ORDER BY
         WHEN kategori = 'Drink' THEN 7
         ELSE 8
     END, id ASC";
-$res_all = $conn->query($query_all);
+$res_all = $db_ready ? $conn->query($query_all) : false;
 $menu_items = [];
 $counts_by_kat = [];
 if ($res_all) {
@@ -273,6 +283,31 @@ if ($res_all) {
         $menu_items[] = $m;
         $k = $m['kategori'] ?: 'Lainnya';
         $counts_by_kat[$k] = ($counts_by_kat[$k] ?? 0) + 1;
+    }
+} elseif (!$db_ready && function_exists('get_default_static_catalog')) {
+    // Tampilkan katalog bawaan jika DB belum terhubung agar halaman admin tidak kosong
+    $static_cat = get_default_static_catalog();
+    $idx_fallback = 1;
+    foreach ($static_cat as $kat_name => $items) {
+        foreach ($items as $item_name => $it) {
+            $img_name = !empty($it['img']) ? basename($it['img']) : 'default.png';
+            if (isset($it['prices']['Single'], $it['prices']['Double'])) {
+                $menu_items[] = ['id' => $idx_fallback++, 'name' => $item_name . ' [Single]', 'kategori' => $kat_name, 'description' => $it['desc'] ?? '', 'price' => $it['prices']['Single'], 'image_url' => $img_name];
+                $menu_items[] = ['id' => $idx_fallback++, 'name' => $item_name . ' [Double]', 'kategori' => $kat_name, 'description' => $it['desc'] ?? '', 'price' => $it['prices']['Double'], 'image_url' => $img_name];
+                $counts_by_kat[$kat_name] = ($counts_by_kat[$kat_name] ?? 0) + 2;
+                $stat_total_porsi += 2;
+            } else {
+                $p = !empty($it['prices']) ? reset($it['prices']) : 10000;
+                $menu_items[] = ['id' => $idx_fallback++, 'name' => $item_name, 'kategori' => $kat_name, 'description' => $it['desc'] ?? '', 'price' => $p, 'image_url' => $img_name];
+                $counts_by_kat[$kat_name] = ($counts_by_kat[$kat_name] ?? 0) + 1;
+            }
+        }
+    }
+    $stat_total_menu = count($menu_items);
+    if ($stat_total_menu > 0) {
+        $prices_only = array_column($menu_items, 'price');
+        $stat_min_price = min($prices_only);
+        $stat_max_price = max($prices_only);
     }
 }
 ?>  
