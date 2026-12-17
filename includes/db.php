@@ -19,24 +19,38 @@ if ($is_local) {
 }
 
 // Dukungan file .env di root project (DB_HOST, DB_DATABASE, DB_USERNAME, DB_PASSWORD)
-$env_file = __DIR__ . '/../.env';
-if (file_exists($env_file)) {
-    $lines = file($env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
-        $line = trim($line);
-        if ($line === '' || strpos($line, '#') === 0 || strpos($line, '=') === false) continue;
-        list($k, $v) = explode('=', $line, 2);
-        $k = trim($k);
-        $v = trim($v, " \t\n\r\0\x0B\"'");
-        if ($k === 'DB_HOST') $host = $v;
-        elseif ($k === 'DB_DATABASE') $dbname = $v;
-        elseif ($k === 'DB_USERNAME') $user = $v;
-        elseif ($k === 'DB_PASSWORD') $pass = $v;
+$db_env_found = false;
+$db_last_error = '';
+$env_candidates = [
+    __DIR__ . '/../.env',
+    __DIR__ . '/.env',
+    __DIR__ . '/../../.env'
+];
+foreach ($env_candidates as $env_file) {
+    if (file_exists($env_file)) {
+        $db_env_found = true;
+        $lines = file($env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '' || strpos($line, '#') === 0 || strpos($line, '=') === false) continue;
+            list($k, $v) = explode('=', $line, 2);
+            $k = trim($k);
+            $v = trim($v);
+            if ((substr($v, 0, 1) === '"' && substr($v, -1) === '"') || (substr($v, 0, 1) === "'" && substr($v, -1) === "'")) {
+                $v = substr($v, 1, -1);
+            }
+            if ($k === 'DB_HOST') $host = $v;
+            elseif ($k === 'DB_DATABASE') $dbname = $v;
+            elseif ($k === 'DB_USERNAME') $user = $v;
+            elseif ($k === 'DB_PASSWORD') $pass = $v;
+        }
+        break;
     }
 }
 
 // Opsional: timpa kredensial khusus server produksi jika file db.config.php ada
 if (file_exists(__DIR__ . '/db.config.php')) {
+    $db_env_found = true;
     include __DIR__ . '/db.config.php';
 }
 
@@ -47,6 +61,7 @@ $conn = null;
 try {
     $conn = @new mysqli($host, $user, $pass, $dbname);
     if ($conn->connect_error) {
+        $db_last_error = $conn->connect_error;
         error_log("Koneksi ke database gagal: " . $conn->connect_error);
     } else {
         // Pastikan tabel dasar otomatis tersedia jika DB baru dibuat di hosting
@@ -83,6 +98,7 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
 } catch (Throwable $e) {
+    $db_last_error = $e->getMessage();
     error_log("Exception koneksi database: " . $e->getMessage());
     $conn = null;
 }

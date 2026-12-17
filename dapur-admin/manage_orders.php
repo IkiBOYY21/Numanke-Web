@@ -9,7 +9,9 @@ $pesan = '';
 $db_ready = (isset($conn) && $conn instanceof mysqli && !$conn->connect_error);
 
 if (!$db_ready) {
-    $pesan = "<div class='toast-notice' onclick='this.style.display=\"none\"' style='border-left-color:#f59f00;'><i class='fa-solid fa-triangle-exclamation text-warning fs-5'></i> <div><strong>Mode Offline DB:</strong> Isi kredensial DB Hostinger di <code>includes/db.config.php</code> agar pesanan masuk tampil di sini. <small style='opacity:0.7;'>(Tap untuk tutup)</small></div></div>";
+    $err_detail = !empty($db_last_error) ? htmlspecialchars($db_last_error) : 'MySQL tidak merespons.';
+    $env_hint = empty($db_env_found) ? 'File <code>.env</code> belum ditemukan di folder utama.' : 'File <code>.env</code> terbaca, periksa DB_HOST / DB_PASSWORD.';
+    $pesan = "<div class='toast-notice' onclick='this.style.display=\"none\"' style='border-left-color:#f59f00;'><i class='fa-solid fa-triangle-exclamation text-warning fs-5'></i> <div><strong>Mode Offline DB:</strong> {$env_hint} <br><small style='color:#b91c1c;'>Detail: {$err_detail}</small> <small style='opacity:0.7;'>(Tap tutup)</small></div></div>";
 }
 
 // 1. KOSONGKAN SEMUA PESANAN
