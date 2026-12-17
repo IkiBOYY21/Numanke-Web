@@ -422,6 +422,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const checkoutEl = document.getElementById('checkoutModal');
     if (checkoutEl) {
         checkoutEl.addEventListener('show.bs.modal', renderModalCart);
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('open_cart') === '1') {
+            bootstrap.Modal.getOrCreateInstance(checkoutEl).show();
+        }
     }
     const prodModalEl = document.getElementById('productDetailModal');
     if (prodModalEl) {
@@ -705,6 +709,10 @@ function updateCartBadge() {
         if(btnFloat) { 
             btnFloat.classList.add('d-none'); 
         }
+    }
+
+    if (typeof syncNavbarCartBadge === 'function') {
+        syncNavbarCartBadge();
     }
 }
 

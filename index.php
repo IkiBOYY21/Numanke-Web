@@ -513,72 +513,72 @@ $open_days_txt = $site_settings['open_days'] ?? 'Senin – Minggu (Setiap Hari T
 </section>
 
 <!-- ============================================================
-     7. WALL OF REVIEWS (TESTIMONI)
+     7. WALL OF REVIEWS (INTEGRASI GOOGLE MAPS REVIEWS)
      ============================================================ -->
+<?php $g_reviews = get_google_reviews_data(); ?>
 <section class="section-wrapper-bg" id="testimoni">
     <div class="container">
         <div class="section-framed-card" data-aos="fade-up">
             
-            <div class="text-center mb-5">
-                <span class="section-tag-gold">Ulasan Pelanggan</span>
+            <div class="text-center mb-4">
+                <span class="section-tag-gold">Ulasan Pelanggan • Google Maps</span>
                 <h2 class="section-heading-serif">Kata Mereka yang Sudah Mampir</h2>
                 <p class="section-subtext">
                     Kisah rasa nyata dari mahasiswa, keluarga, dan para penikmat kuliner di Semarang.
                 </p>
             </div>
 
+            <!-- Google Maps Rating & Action Bar -->
+            <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 p-3 p-md-4 mb-4 rounded-4 border" style="background: #fffbeb; border-color: rgba(245, 159, 0, 0.35) !important;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-white shadow-sm" style="width: 52px; height: 52px; border: 1px solid var(--color-border); flex-shrink: 0;">
+                        <i class="fa-brands fa-google fs-4" style="color: #ea4335;"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="fw-bold fs-4 text-dark"><?php echo htmlspecialchars($g_reviews['rating']); ?></span>
+                            <span class="text-warning fs-5">★★★★★</span>
+                            <span class="badge rounded-pill" style="background: #dcfce7; color: #15803d; font-size: 0.72rem; font-weight: 800;">
+                                <i class="fa-solid fa-circle-check me-1"></i>Terverifikasi Google Maps
+                            </span>
+                        </div>
+                        <div class="text-muted small">
+                            Berdasarkan <strong><?php echo htmlspecialchars($g_reviews['total_reviews']); ?> ulasan</strong> pelanggan di Google Maps
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 justify-content-center">
+                    <a href="<?php echo htmlspecialchars($g_reviews['maps_url']); ?>" target="_blank" rel="noopener noreferrer" class="btn-numanke-secondary" style="padding: 9px 18px; font-size: 0.85rem;">
+                        <i class="fa-solid fa-map-location-dot text-danger"></i> Lihat Semua di Google
+                    </a>
+                    <a href="<?php echo htmlspecialchars($g_reviews['maps_url']); ?>" target="_blank" rel="noopener noreferrer" class="btn-numanke-primary" style="padding: 9px 18px; font-size: 0.85rem;">
+                        <i class="fa-solid fa-star"></i> Tulis Ulasan
+                    </a>
+                </div>
+            </div>
+
             <div class="row g-4">
-                <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
+                <?php foreach ($g_reviews['reviews'] as $r_idx => $rev): 
+                    $stars = str_repeat('★', max(1, min(5, (int)($rev['rating'] ?? 5))));
+                ?>
+                <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="<?php echo ($r_idx + 1) * 100; ?>">
                     <div class="review-clean-card">
-                        <div class="stars-rating">★★★★★</div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="stars-rating mb-0"><?php echo $stars; ?></div>
+                            <a href="<?php echo htmlspecialchars($g_reviews['maps_url']); ?>" target="_blank" rel="noopener noreferrer" title="Lihat di Google Maps" style="color: #ea4335; font-size: 0.9rem;">
+                                <i class="fa-brands fa-google"></i>
+                            </a>
+                        </div>
                         <p class="review-quote">
-                            “Ayam brongotnya beneran nagih! Bumbu rempahnya manis gurih pedas merasuk sampai ke tulang, arangnya wangi pol.”
+                            “<?php echo htmlspecialchars($rev['text']); ?>”
                         </p>
                         <div class="d-flex align-items-center gap-3 border-top pt-3">
-                            <div class="fw-bold text-dark fs-6">Fajar Pratama</div>
-                            <small class="text-muted ms-auto">Mahasiswa UNNES</small>
+                            <div class="fw-bold text-dark fs-6"><?php echo htmlspecialchars($rev['name']); ?></div>
+                            <small class="text-muted ms-auto text-end"><?php echo htmlspecialchars($rev['role'] ?? 'Ulasan Google Maps'); ?></small>
                         </div>
                     </div>
                 </div>
-
-                <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
-                    <div class="review-clean-card">
-                        <div class="stars-rating">★★★★★</div>
-                        <p class="review-quote">
-                            “Sambal dewatanya juara dunia. Pedasnya nendang tapi sedap rempahnya masih kerasa banget. Wajib coba yang suka pedas!”
-                        </p>
-                        <div class="d-flex align-items-center gap-3 border-top pt-3">
-                            <div class="fw-bold text-dark fs-6">Dinda Ayu</div>
-                            <small class="text-muted ms-auto">Pelanggan Setia</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="300">
-                    <div class="review-clean-card">
-                        <div class="stars-rating">★★★★★</div>
-                        <p class="review-quote">
-                            “Rongot Freeze coklat keju penyelamat sehabis kepedesan. Seger dan manisnya pas banget, anak-anak juga suka.”
-                        </p>
-                        <div class="d-flex align-items-center gap-3 border-top pt-3">
-                            <div class="fw-bold text-dark fs-6">Budi Santoso</div>
-                            <small class="text-muted ms-auto">Warga Sekaran</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="400">
-                    <div class="review-clean-card">
-                        <div class="stars-rating">★★★★★</div>
-                        <p class="review-quote">
-                            “Porsi double lauknya mantap mengenyangkan, harga sangat bersahabat buat mahasiswa tapi rasa bintang lima.”
-                        </p>
-                        <div class="d-flex align-items-center gap-3 border-top pt-3">
-                            <div class="fw-bold text-dark fs-6">Rian Hidayat</div>
-                            <small class="text-muted ms-auto">Foodies Semarang</small>
-                        </div>
-                    </div>
-                </div>
+                <?php endforeach; ?>
             </div>
 
         </div>

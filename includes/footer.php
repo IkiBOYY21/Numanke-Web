@@ -86,9 +86,29 @@ $f_wa_display = $footer_settings['wa_order_display'] ?? '+62 882-0062-36802';
     </div>
 </footer>
 
-<!-- Preloader Smooth Hide Script -->
+<!-- Preloader Smooth Hide & Safe AOS Init Script -->
 <script>
+    function initNumankeAOS() {
+        if (typeof AOS !== 'undefined') {
+            AOS.init({
+                duration: 700,
+                easing: 'ease-out-cubic',
+                once: true,
+                offset: 40
+            });
+            AOS.refresh();
+        } else {
+            document.querySelectorAll('[data-aos]').forEach(function(el) {
+                el.style.opacity = '1';
+                el.style.transform = 'none';
+            });
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', initNumankeAOS);
+
     window.addEventListener('load', function() {
+        initNumankeAOS();
         const preloader = document.getElementById('preloader');
         if (preloader) {
             preloader.style.opacity = '0';

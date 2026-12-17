@@ -35,11 +35,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_settings'])) {
         'address_full' => trim($_POST['address_full'] ?? ''),
         'open_hours' => trim($_POST['open_hours'] ?? ''),
         'open_days' => trim($_POST['open_days'] ?? ''),
+        'google_maps_review_url' => trim($_POST['google_maps_review_url'] ?? 'https://maps.app.goo.gl/pUsozMPFmmzPKZFHA'),
+        'google_rating' => trim($_POST['google_rating'] ?? '4.9'),
+        'google_review_count' => trim($_POST['google_review_count'] ?? '1.500+'),
+        'google_places_api_key' => trim($_POST['google_places_api_key'] ?? ''),
+        'google_place_id' => trim($_POST['google_place_id'] ?? ''),
         'marquee_items' => !empty($marquee_arr) ? array_values($marquee_arr) : [
             "Ayam Brongot Original", "Sambal Ulek Dadakan", "Nasi Ayam Geprek Keju", 
             "Marinasi 12 Jam Meresap", "Rongot Freeze Coklat", "Es Teh Kampul Segar", "Bakar Arang Tradisional"
         ]
     ];
+
+    if (isset($_POST['reviews']) && is_array($_POST['reviews'])) {
+        $saved_reviews = [];
+        foreach ($_POST['reviews'] as $rev) {
+            $r_name = trim($rev['name'] ?? '');
+            $r_text = trim($rev['text'] ?? '');
+            if ($r_name !== '' && $r_text !== '') {
+                $saved_reviews[] = [
+                    'name' => $r_name,
+                    'role' => trim($rev['role'] ?? 'Ulasan Google Maps'),
+                    'rating' => max(1, min(5, (int)($rev['rating'] ?? 5))),
+                    'text' => $r_text
+                ];
+            }
+        }
+        if (!empty($saved_reviews)) {
+            $new_settings['custom_reviews'] = $saved_reviews;
+        }
+    }
+
+    // Hapus cache API jika ada perubahan pengaturan ulasan
+    $cache_file = __DIR__ . '/../data/google_reviews_cache.json';
+    if (file_exists($cache_file)) {
+        @unlink($cache_file);
+    }
 
     update_site_settings($new_settings);
     $message = "Semua pengaturan website berhasil disimpan dan langsung aktif!";
@@ -47,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_settings'])) {
 
 $settings = get_site_settings();
 $marquee_text = implode("\n", $settings['marquee_items'] ?? []);
+$admin_reviews = !empty($settings['custom_reviews']) ? $settings['custom_reviews'] : get_default_reviews();
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -228,9 +259,112 @@ $marquee_text = implode("\n", $settings['marquee_items'] ?? []);
                 <label>Alamat Lengkap Restoran</label>
                 <input type="text" name="address_full" class="admin-input" value="<?php echo htmlspecialchars($settings['address_full'] ?? 'Jl. Pete Sel. No.18, Sekaran, Kec. Gunungpati, Kota Semarang, Jawa Tengah 50229'); ?>">
             </div>
+        </div>
 
-            <div class="d-flex justify-content-end" style="display:flex; justify-content:flex-end; margin-top:20px;">
+        <!-- 4. INTEGRASI ULASAN GOOGLE MAPS -->
+        <div class="admin-card" data-aos="fade-up" data-aos-delay="250" id="googleReviewsSection">
+            <div class="admin-card-header">
+                <h3><i class="fa-brands fa-google"></i> Integrasi Ulasan Google Maps</h3>
+                <p>Hubungkan bagian ulasan di website langsung ke profil Google Maps Numanke.</p>
+            </div>
+
+            <div class="form-grid-3">
+                <div class="admin-form-group">
+                    <label>Link Profil / Ulasan Google Maps</label>
+                    <input type="url" name="google_maps_review_url" class="admin-input" value="<?php echo htmlspecialchars($settings['google_maps_review_url'] ?? 'https://maps.app.goo.gl/pUsozMPFmmzPKZFHA'); ?>">
+                </div>
+                <div class="admin-form-group">
+                    <label>Skor Rating Google (Contoh: 4.9)</label>
+                    <input type="text" name="google_rating" class="admin-input" value="<?php echo htmlspecialchars($settings['google_rating'] ?? '4.9'); ?>">
+                </div>
+                <div class="admin-form-group">
+                    <label>Total Ulasan (Contoh: 1.500+)</label>
+                    <input type="text" name="google_review_count" class="admin-input" value="<?php echo htmlspecialchars($settings['google_review_count'] ?? '1.500+'); ?>">
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="admin-form-group">
+                    <label>Google Places API Key (Opsional — Untuk Tarik Otomatis)</label>
+                    <input type="text" name="google_places_api_key" class="admin-input" placeholder="Kosongkan jika kelola manual di bawah" value="<?php echo htmlspecialchars($settings['google_places_api_key'] ?? ''); ?>">
+                </div>
+                <div class="admin-form-group">
+                    <label>Google Place ID (Opsional)</label>
+                    <input type="text" name="google_place_id" class="admin-input" placeholder="Contoh: ChIJ..." value="<?php echo htmlspecialchars($settings['google_place_id'] ?? ''); ?>">
+                </div>
+            </div>
+
+            <label style="font-weight:700; font-size:0.9rem; color:var(--admin-dark); margin:10px 0 12px; display:block;">
+                Daftar Ulasan Pilihan dari Google Maps (Ditampilkan jika API Key kosong)
+            </label>
+            <div class="form-grid-2">
+                <?php for ($ri = 0; $ri < 4; $ri++): 
+                    $rev_item = $admin_reviews[$ri] ?? ['name' => '', 'role' => 'Ulasan Google Maps', 'rating' => 5, 'text' => ''];
+                ?>
+                <div style="background:#f8fafc; padding:16px; border-radius:14px; border:1px solid var(--admin-border);">
+                    <small style="font-weight:700; color:var(--admin-red); display:block; margin-bottom:10px;">Ulasan #<?php echo $ri + 1; ?></small>
+                    <div class="form-grid-2" style="gap:10px;">
+                        <div class="admin-form-group" style="margin-bottom:10px;">
+                            <label>Nama Pelanggan</label>
+                            <input type="text" name="reviews[<?php echo $ri; ?>][name]" class="admin-input" value="<?php echo htmlspecialchars($rev_item['name']); ?>">
+                        </div>
+                        <div class="admin-form-group" style="margin-bottom:10px;">
+                            <label>Keterangan / Asal</label>
+                            <input type="text" name="reviews[<?php echo $ri; ?>][role]" class="admin-input" value="<?php echo htmlspecialchars($rev_item['role']); ?>">
+                        </div>
+                    </div>
+                    <div class="admin-form-group" style="margin-bottom:10px;">
+                        <label>Bintang (1 - 5)</label>
+                        <select name="reviews[<?php echo $ri; ?>][rating]" class="admin-select">
+                            <?php for ($st = 5; $st >= 1; $st--): ?>
+                                <option value="<?php echo $st; ?>" <?php echo ((int)($rev_item['rating'] ?? 5) === $st) ? 'selected' : ''; ?>>
+                                    <?php echo str_repeat('★', $st); ?> (<?php echo $st; ?> Bintang)
+                                </option>
+                            <?php endfor; ?>
+                        </select>
+                    </div>
+                    <div class="admin-form-group" style="margin-bottom:0;">
+                        <label>Isi Ulasan</label>
+                        <textarea name="reviews[<?php echo $ri; ?>][text]" class="admin-textarea" rows="2" style="min-height:70px;"><?php echo htmlspecialchars($rev_item['text']); ?></textarea>
+                    </div>
+                </div>
+                <?php endfor; ?>
+            </div>
+
+            <div class="d-flex justify-content-end" style="display:flex; justify-content:flex-end; margin-top:24px;">
                 <button type="submit" name="save_settings" class="admin-btn admin-btn-primary" style="padding:14px 32px; font-size:1rem;">
+                    <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan Website
+                </button>
+            </div>
+        </div>
+    </form>
+
+</div>
+
+<!-- TOAST ALERT -->
+<?php if (!empty($message)): ?>
+<div class="toast-notice" id="adminToast">
+    <i class="fa-solid fa-circle-check" style="color:#10b981; font-size:1.3rem;"></i>
+    <div>
+        <div style="font-weight:700; font-size:0.9rem; color:var(--admin-dark);">Berhasil!</div>
+        <div style="color:var(--admin-text-muted); font-size:0.8rem;"><?php echo htmlspecialchars($message); ?></div>
+    </div>
+</div>
+<script>
+    setTimeout(() => {
+        const toast = document.getElementById('adminToast');
+        if (toast) toast.style.display = 'none';
+    }, 4000);
+</script>
+<?php endif; ?>
+
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<script>
+    AOS.init({ duration: 600, once: true });
+</script>
+</body>
+</html>
+<button type="submit" name="save_settings" class="admin-btn admin-btn-primary" style="padding:14px 32px; font-size:1rem;">
                     <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan Website
                 </button>
             </div>

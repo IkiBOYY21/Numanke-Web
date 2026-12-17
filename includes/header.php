@@ -85,7 +85,7 @@ $is_open = ($total_menit >= ($buka_jam * 60) && $total_menit < ($tutup_jam * 60)
 
         <!-- Mobile Action Buttons -->
         <div class="d-flex align-items-center d-lg-none ms-auto gap-2">
-            <button class="btn-nav-cart" data-bs-toggle="modal" data-bs-target="#checkoutModal" onclick="if(window.location.pathname.indexOf('order.php') === -1) window.location.href='order.php';">
+            <button type="button" class="btn-nav-cart" onclick="openNavbarCart()" aria-label="Buka Keranjang">
                 <i class="fa-solid fa-bag-shopping"></i>
                 <span class="cart-badge-dot" id="navCartCountMobile" style="display: none;">0</span>
             </button>
@@ -119,7 +119,7 @@ $is_open = ($total_menit >= ($buka_jam * 60) && $total_menit < ($tutup_jam * 60)
 
                 <!-- Desktop Cart -->
                 <li class="nav-item ms-lg-2 d-none d-lg-block">
-                    <button class="btn-nav-cart" data-bs-toggle="modal" data-bs-target="#checkoutModal" onclick="if(window.location.pathname.indexOf('order.php') === -1) window.location.href='order.php';">
+                    <button type="button" class="btn-nav-cart" onclick="openNavbarCart()" aria-label="Buka Keranjang">
                         <i class="fa-solid fa-bag-shopping"></i>
                         <span class="cart-badge-dot" id="navCartCountDesktop" style="display: none;">0</span>
                     </button>
@@ -131,45 +131,39 @@ $is_open = ($total_menit >= ($buka_jam * 60) && $total_menit < ($tutup_jam * 60)
 
 <!-- Cart Update Script -->
 <script>
-    document.addEventListener("DOMContentLoaded", () => {
-        function updateCartBadge() {
-            let keranjang = JSON.parse(localStorage.getItem('numanke_cart')) || [];
-            let countDesktop = document.getElementById('navCartCountDesktop');
-            let countMobile = document.getElementById('navCartCountMobile');
-            let totalQty = keranjang.reduce((sum, item) => sum + item.qty, 0);
-
-            if (countDesktop) {
-                if (totalQty > 0) {
-                    countDesktop.style.display = 'flex';
-                    countDesktop.innerText = totalQty;
-                } else {
-                    countDesktop.style.display = 'none';
-                }
-            }
-
-            if (countMobile) {
-                if (totalQty > 0) {
-                    countMobile.style.display = 'flex';
-                    countMobile.innerText = totalQty;
-                } else {
-                    countMobile.style.display = 'none';
-                }
-            }
+    function openNavbarCart() {
+        const modalEl = document.getElementById('checkoutModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        } else {
+            window.location.href = 'order.php?open_cart=1';
         }
+    }
 
-        updateCartBadge();
-        window.addEventListener('storage', updateCartBadge);
+    function syncNavbarCartBadge() {
+        let keranjang = JSON.parse(localStorage.getItem('numanke_cart')) || [];
+        let countDesktop = document.getElementById('navCartCountDesktop');
+        let countMobile = document.getElementById('navCartCountMobile');
+        let totalQty = keranjang.reduce((sum, item) => sum + item.qty, 0);
+
+        [countDesktop, countMobile].forEach(el => {
+            if (!el) return;
+            if (totalQty > 0) {
+                el.style.display = 'flex';
+                el.innerText = totalQty;
+            } else {
+                el.style.display = 'none';
+            }
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        syncNavbarCartBadge();
+        window.addEventListener('storage', syncNavbarCartBadge);
     });
 </script>
 
 <!-- Bootstrap & AOS Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-<script>
-    AOS.init({
-        duration: 750,
-        easing: 'ease-out-cubic',
-        once: true,
-        offset: 80
-    });
-</script>

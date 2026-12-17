@@ -42,7 +42,7 @@ function get_menu_catalog() {
     $catalog = [];
     $use_db = false;
 
-    if (isset($conn) && !$conn->connect_error) {
+    if (isset($conn) && $conn instanceof mysqli && !$conn->connect_error) {
         ensure_lava_series_in_db($conn);
         $res = $conn->query("SELECT * FROM menu ORDER BY kategori ASC, id ASC");
         if ($res && $res->num_rows > 0) {

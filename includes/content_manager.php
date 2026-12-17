@@ -147,4 +147,112 @@ function check_resto_open_status($settings = null) {
         'mode' => $mode
     ];
 }
+
+function get_default_reviews() {
+    return [
+        [
+            'name' => 'Fajar Pratama',
+            'role' => 'Ulasan Google Maps',
+            'rating' => 5,
+            'text' => 'Ayam brongotnya beneran nagih! Bumbu rempahnya manis gurih pedas merasuk sampai ke tulang, arangnya wangi pol.'
+        ],
+        [
+            'name' => 'Dinda Ayu',
+            'role' => 'Ulasan Google Maps',
+            'rating' => 5,
+            'text' => 'Sambal dewatanya juara dunia. Pedasnya nendang tapi sedap rempahnya masih kerasa banget. Wajib coba yang suka pedas!'
+        ],
+        [
+            'name' => 'Budi Santoso',
+            'role' => 'Ulasan Google Maps',
+            'rating' => 5,
+            'text' => 'Rongot Freeze coklat keju penyelamat sehabis kepedesan. Seger dan manisnya pas banget, anak-anak juga suka.'
+        ],
+        [
+            'name' => 'Rian Hidayat',
+            'role' => 'Ulasan Google Maps',
+            'rating' => 5,
+            'text' => 'Porsi double lauknya mantap mengenyangkan, harga sangat bersahabat buat mahasiswa tapi rasa bintang lima.'
+        ]
+    ];
+}
+
+function get_google_reviews_data() {
+    $settings = get_site_settings();
+    $maps_url = !empty($settings['google_maps_review_url'])
+        ? $settings['google_maps_review_url']
+        : 'https://maps.app.goo.gl/pUsozMPFmmzPKZFHA';
+    $rating = !empty($settings['google_rating']) ? $settings['google_rating'] : '4.9';
+    $total_reviews = !empty($settings['google_review_count']) ? $settings['google_review_count'] : '1.500+';
+    $custom_reviews = !empty($settings['custom_reviews']) && is_array($settings['custom_reviews'])
+        ? $settings['custom_reviews']
+        : get_default_reviews();
+
+    $api_key = trim($settings['google_places_api_key'] ?? '');
+    $place_id = trim($settings['google_place_id'] ?? '');
+
+    if ($api_key !== '' && $place_id !== '') {
+        $cache_file = __DIR__ . '/../data/google_reviews_cache.json';
+        $cache_ttl = 21600; // 6 jam
+
+        if (file_exists($cache_file) && (time() - filemtime($cache_file)) < $cache_ttl) {
+            $cached = json_decode(file_get_contents($cache_file), true);
+            if (is_array($cached) && !empty($cached['reviews'])) {
+                $cached['maps_url'] = $maps_url;
+                return $cached;
+            }
+        }
+
+        $api_url = 'https://maps.googleapis.com/maps/api/place/details/json?' . http_build_query([
+            'place_id' => $place_id,
+            'fields' => 'rating,user_ratings_total,reviews',
+            'language' => 'id',
+            'key' => $api_key
+        ]);
+
+        $raw_resp = false;
+        if (function_exists('curl_init')) {
+            $ch = curl_init($api_url);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 4);
+            $raw_resp = curl_exec($ch);
+            curl_close($ch);
+        } else {
+            $ctx = stream_context_create(['http' => ['timeout' => 4]]);
+            $raw_resp = @file_get_contents($api_url, false, $ctx);
+        }
+
+        if ($raw_resp) {
+            $json = json_decode($raw_resp, true);
+            if (isset($json['status']) && $json['status'] === 'OK' && !empty($json['result']['reviews'])) {
+                $api_reviews = [];
+                foreach (array_slice($json['result']['reviews'], 0, 4) as $rev) {
+                    $api_reviews[] = [
+                        'name' => $rev['author_name'] ?? 'Pelanggan Google',
+                        'role' => !empty($rev['relative_time_description']) ? 'Google • ' . $rev['relative_time_description'] : 'Ulasan Google Maps',
+                        'rating' => (int)($rev['rating'] ?? 5),
+                        'text' => trim($rev['text'] ?? '') ?: 'Pelayanan dan rasanya mantap!'
+                    ];
+                }
+                $result_data = [
+                    'source' => 'google_api',
+                    'maps_url' => $maps_url,
+                    'rating' => isset($json['result']['rating']) ? number_format((float)$json['result']['rating'], 1) : $rating,
+                    'total_reviews' => isset($json['result']['user_ratings_total']) ? number_format((int)$json['result']['user_ratings_total'], 0, ',', '.') : $total_reviews,
+                    'reviews' => $api_reviews
+                ];
+                @file_put_contents($cache_file, json_encode($result_data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+                return $result_data;
+            }
+        }
+    }
+
+    return [
+        'source' => 'admin',
+        'maps_url' => $maps_url,
+        'rating' => $rating,
+        'total_reviews' => $total_reviews,
+        'reviews' => $custom_reviews
+    ];
+}
 ?>
