@@ -186,7 +186,6 @@ if ($tipePesanan === 'Diantar' && $ongkir > 0) {
     $teks_wa .= "- Ongkos Kirim: Rp " . number_format($ongkir, 0, ',', '.') . "\n";
 }
 
-$teks_wa .= "- Kode Unik Keamanan: Rp {$kode_unik}\n";
 $teks_wa .= "\n*TOTAL BAYAR: Rp " . number_format($total_bayar, 0, ',', '.') . "*\n\n";
 $teks_wa .= "Mohon diproses ya min!";
 
