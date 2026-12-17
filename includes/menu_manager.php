@@ -4,6 +4,59 @@
 
 require_once __DIR__ . '/db.php';
 
+function get_geprek_image_map() {
+    return [
+        'Nasi Ayam Geprek Ori' => [
+            'Single' => 'geprek-ayam-ori-single.png',
+            'Double' => 'geprek-ayam-ori-double.png',
+        ],
+        'Nasi Ayam Geprek Keju' => [
+            'Single' => 'geprek-ayam-keju-single.png',
+            'Double' => 'geprek-ayam-keju-double.png',
+        ],
+        'Nasi Ayam Geprek Moza' => [
+            'Single' => 'geprek-ayam-moza-single.png',
+            'Double' => 'geprek-ayam-moza-double.png',
+        ],
+        'Nasi Jamur Geprek Ori' => [
+            'Single' => 'geprek-jamur-ori-single.png',
+            'Double' => 'geprek-jamur-ori-double.png',
+        ],
+        'Nasi Jamur Geprek Keju' => [
+            'Single' => 'geprek-jamur-keju-single.png',
+            'Double' => 'geprek-jamur-keju-double.png',
+        ],
+        'Nasi Jamur Geprek Moza' => [
+            'Single' => 'geprek-jamur-moza-single.png',
+            'Double' => 'geprek-jamur-moza-double.png',
+        ],
+        'Nasi Ayam+Jamur Geprek Ori' => [
+            'Single' => 'geprek-mix-ori-single.png',
+            'Double' => 'geprek-mix-ori-double.png',
+        ],
+        'Nasi Ayam+Jamur Geprek Keju' => [
+            'Single' => 'geprek-mix-keju-single.png',
+            'Double' => 'geprek-mix-keju-double.png',
+        ],
+        'Nasi Ayam+Jamur Geprek Moza' => [
+            'Single' => 'geprek-mix-moza-single.png',
+            'Double' => 'geprek-mix-moza-double.png',
+        ],
+    ];
+}
+
+function sync_geprek_images_in_db($conn) {
+    if (!$conn || $conn->connect_error) return;
+    $map = get_geprek_image_map();
+    foreach ($map as $baseName => $variants) {
+        foreach ($variants as $portion => $imgFile) {
+            $fullName = $conn->real_escape_string($baseName . ' [' . $portion . ']');
+            $imgEsc = $conn->real_escape_string($imgFile);
+            $conn->query("UPDATE menu SET image_url = '$imgEsc' WHERE name = '$fullName' AND (image_url IS NULL OR image_url = '' OR image_url = 'default.png' OR image_url LIKE '1794255%')");
+        }
+    }
+}
+
 function ensure_lava_series_in_db($conn) {
     if (!$conn || $conn->connect_error) return;
     $cek = $conn->query("SELECT id FROM menu WHERE kategori = 'Lava Series' LIMIT 1");
@@ -44,6 +97,7 @@ function get_menu_catalog() {
 
     if (isset($conn) && $conn instanceof mysqli && !$conn->connect_error) {
         ensure_lava_series_in_db($conn);
+        sync_geprek_images_in_db($conn);
         $res = $conn->query("SELECT * FROM menu ORDER BY kategori ASC, id ASC");
         if ($res && $res->num_rows > 0) {
             $use_db = true;
@@ -131,7 +185,29 @@ function get_menu_catalog() {
 
                 // Jika varian ini memiliki foto kustom yang diupload admin, gunakan untuk produk utama
                 if (!empty($row['image_url']) && $row['image_url'] !== 'default.png') {
-                    $catalog[$kat][$baseName]['img'] = 'assets/images/menu/' . $row['image_url'];
+                    $imgUrlPath = 'assets/images/menu/' . $row['image_url'];
+                    if ($portionType === 'Single') {
+                        $catalog[$kat][$baseName]['img_single'] = $imgUrlPath;
+                        $catalog[$kat][$baseName]['img'] = $imgUrlPath;
+                    } elseif ($portionType === 'Double') {
+                        $catalog[$kat][$baseName]['img_double'] = $imgUrlPath;
+                    } else {
+                        $catalog[$kat][$baseName]['img'] = $imgUrlPath;
+                    }
+                }
+
+                // Pastikan fallback geprek selalu memiliki img_single & img_double jika ada di map
+                $geprek_map = get_geprek_image_map();
+                if (isset($geprek_map[$baseName])) {
+                    if (empty($catalog[$kat][$baseName]['img_single'])) {
+                        $catalog[$kat][$baseName]['img_single'] = 'assets/images/menu/' . $geprek_map[$baseName]['Single'];
+                    }
+                    if (empty($catalog[$kat][$baseName]['img_double'])) {
+                        $catalog[$kat][$baseName]['img_double'] = 'assets/images/menu/' . $geprek_map[$baseName]['Double'];
+                    }
+                    if ($catalog[$kat][$baseName]['img'] === 'assets/images/bg-headingweb.png') {
+                        $catalog[$kat][$baseName]['img'] = $catalog[$kat][$baseName]['img_single'];
+                    }
                 }
 
                 // Jika deskripsi diisi pada varian ini, perbarui
@@ -206,18 +282,18 @@ function get_menu_catalog() {
 function get_default_static_catalog() {
     $static = [
         'Geprek Series' => [
-            'Nasi Ayam Geprek Ori' => ['prices' => ['Single' => 13000, 'Double' => 18000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/1794255715_NasiAyamGeprekKejuSingle.png', 'desc' => 'Ayam crispy gurih berpadu dengan ulekan cabai rawit pedas mantap khas Numanke.', 'has_spicy' => true],
-            'Nasi Ayam Geprek Keju' => ['prices' => ['Single' => 15000, 'Double' => 20000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/1794255367_NasiAyamGeprekKejuDouble.png', 'desc' => 'Ayam krispi gurih dengan taburan parutan keju cheddar melimpah di atas cabai rawit.', 'has_spicy' => true],
-            'Nasi Ayam Geprek Moza' => ['prices' => ['Single' => 17000, 'Double' => 22000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/1794255715_NasiAyamGeprekKejuSingle.png', 'desc' => 'Keju mozzarella premium yang dibakar lumer mulur di atas ayam geprek pedas.', 'has_spicy' => true],
-            'Nasi Jamur Geprek Ori' => ['prices' => ['Single' => 10000, 'Double' => 14000], 'icon' => 'fa-utensils', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Jamur tiram krispi renyah digeprek dengan sambal bawang segar.', 'has_spicy' => true],
-            'Nasi Jamur Geprek Keju' => ['prices' => ['Single' => 12000, 'Double' => 16000], 'icon' => 'fa-utensils', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Jamur krispi renyah dengan taburan keju gurih melimpah.', 'has_spicy' => true],
-            'Nasi Jamur Geprek Moza' => ['prices' => ['Single' => 14000, 'Double' => 18000], 'icon' => 'fa-utensils', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Jamur krispi bertabur lelehan keju mozzarella lembut.', 'has_spicy' => true],
+            'Nasi Ayam Geprek Ori' => ['prices' => ['Single' => 13000, 'Double' => 18000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/geprek-ayam-ori-single.png', 'img_single' => 'assets/images/menu/geprek-ayam-ori-single.png', 'img_double' => 'assets/images/menu/geprek-ayam-ori-double.png', 'desc' => 'Ayam crispy gurih berpadu dengan ulekan cabai rawit pedas mantap khas Numanke.', 'has_spicy' => true],
+            'Nasi Ayam Geprek Keju' => ['prices' => ['Single' => 15000, 'Double' => 20000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/geprek-ayam-keju-single.png', 'img_single' => 'assets/images/menu/geprek-ayam-keju-single.png', 'img_double' => 'assets/images/menu/geprek-ayam-keju-double.png', 'desc' => 'Ayam krispi gurih dengan taburan parutan keju cheddar melimpah di atas cabai rawit.', 'has_spicy' => true],
+            'Nasi Ayam Geprek Moza' => ['prices' => ['Single' => 17000, 'Double' => 22000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/geprek-ayam-moza-single.png', 'img_single' => 'assets/images/menu/geprek-ayam-moza-single.png', 'img_double' => 'assets/images/menu/geprek-ayam-moza-double.png', 'desc' => 'Keju mozzarella premium yang dibakar lumer mulur di atas ayam geprek pedas.', 'has_spicy' => true],
+            'Nasi Jamur Geprek Ori' => ['prices' => ['Single' => 10000, 'Double' => 14000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/geprek-jamur-ori-single.png', 'img_single' => 'assets/images/menu/geprek-jamur-ori-single.png', 'img_double' => 'assets/images/menu/geprek-jamur-ori-double.png', 'desc' => 'Jamur tiram krispi renyah digeprek dengan sambal bawang segar.', 'has_spicy' => true],
+            'Nasi Jamur Geprek Keju' => ['prices' => ['Single' => 12000, 'Double' => 16000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/geprek-jamur-keju-single.png', 'img_single' => 'assets/images/menu/geprek-jamur-keju-single.png', 'img_double' => 'assets/images/menu/geprek-jamur-keju-double.png', 'desc' => 'Jamur krispi renyah dengan taburan keju gurih melimpah.', 'has_spicy' => true],
+            'Nasi Jamur Geprek Moza' => ['prices' => ['Single' => 14000, 'Double' => 18000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/geprek-jamur-moza-single.png', 'img_single' => 'assets/images/menu/geprek-jamur-moza-single.png', 'img_double' => 'assets/images/menu/geprek-jamur-moza-double.png', 'desc' => 'Jamur krispi bertabur lelehan keju mozzarella lembut.', 'has_spicy' => true],
             'Nasi Telur Geprek Ori' => ['prices' => ['Single' => 11000, 'Double' => 16000], 'icon' => 'fa-utensils', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Telur dadar tebal krispi digeprek pedas gurih mantap.', 'has_spicy' => true],
             'Nasi Telur Geprek Keju' => ['prices' => ['Single' => 13000, 'Double' => 18000], 'icon' => 'fa-utensils', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Telur dadar krispi pedas dengan keju cheddar gurih.', 'has_spicy' => true],
             'Nasi Telur Geprek Moza' => ['prices' => ['Single' => 15000, 'Double' => 20000], 'icon' => 'fa-utensils', 'img' => 'assets/images/bg-headingweb.png', 'desc' => 'Telur dadar krispi berpadu keju mozzarella panggang mulur.', 'has_spicy' => true],
-            'Nasi Ayam+Jamur Geprek Ori' => ['prices' => ['Single' => 13000, 'Double' => 18000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/1794255715_NasiAyamGeprekKejuSingle.png', 'desc' => 'Kombinasi komplit ayam dan jamur krispi dalam satu piring.', 'has_spicy' => true],
-            'Nasi Ayam+Jamur Geprek Keju' => ['prices' => ['Single' => 15000, 'Double' => 20000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/1794255367_NasiAyamGeprekKejuDouble.png', 'desc' => 'Paket komplit ayam dan jamur krispi bertabur keju parut.', 'has_spicy' => true],
-            'Nasi Ayam+Jamur Geprek Moza' => ['prices' => ['Single' => 17000, 'Double' => 22000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/1794255715_NasiAyamGeprekKejuSingle.png', 'desc' => 'Paket komplit ayam dan jamur krispi dengan selimut mozzarella lumer.', 'has_spicy' => true],
+            'Nasi Ayam+Jamur Geprek Ori' => ['prices' => ['Single' => 13000, 'Double' => 18000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/geprek-mix-ori-single.png', 'img_single' => 'assets/images/menu/geprek-mix-ori-single.png', 'img_double' => 'assets/images/menu/geprek-mix-ori-double.png', 'desc' => 'Kombinasi komplit ayam dan jamur krispi dalam satu piring.', 'has_spicy' => true],
+            'Nasi Ayam+Jamur Geprek Keju' => ['prices' => ['Single' => 15000, 'Double' => 20000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/geprek-mix-keju-single.png', 'img_single' => 'assets/images/menu/geprek-mix-keju-single.png', 'img_double' => 'assets/images/menu/geprek-mix-keju-double.png', 'desc' => 'Paket komplit ayam dan jamur krispi bertabur keju parut.', 'has_spicy' => true],
+            'Nasi Ayam+Jamur Geprek Moza' => ['prices' => ['Single' => 17000, 'Double' => 22000], 'icon' => 'fa-utensils', 'img' => 'assets/images/menu/geprek-mix-moza-single.png', 'img_single' => 'assets/images/menu/geprek-mix-moza-single.png', 'img_double' => 'assets/images/menu/geprek-mix-moza-double.png', 'desc' => 'Paket komplit ayam dan jamur krispi dengan selimut mozzarella lumer.', 'has_spicy' => true],
         ],
         'Dewata Series' => [
             'Nasi Ayam Geprek Dewata Ori' => ['prices' => ['Single' => 15000, 'Double' => 19000], 'icon' => 'fa-leaf', 'img' => 'assets/images/fotoslide2.JPG', 'desc' => 'Ayam krispi dengan racikan bumbu khas Dewata rempah serai wangi.', 'has_spicy' => true],

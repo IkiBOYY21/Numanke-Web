@@ -141,9 +141,10 @@ if ($cek_awal && $cek_awal->num_rows == 0) {
     exit();
 }
 
-// Auto-inject Lava Series jika belum ada di database
+// Auto-inject Lava Series & sinkron foto Geprek Series di database
 if ($db_ready) {
     ensure_lava_series_in_db($conn);
+    sync_geprek_images_in_db($conn);
 }
 
 // =========================================================================

@@ -480,6 +480,12 @@ function populateAndShowProductModal(prod, preferredPortion) {
         selectedPortion = (preferredPortion === 'Double') ? 'Double' : 'Single';
         selectedPrice = (selectedPortion === 'Double') ? prod.double_price : prod.single_price;
 
+        if (selectedPortion === 'Double' && prod.img_double) {
+            imgEl.src = prod.img_double;
+        } else if (selectedPortion === 'Single' && prod.img_single) {
+            imgEl.src = prod.img_single;
+        }
+
         const lblS = prod.single_label || 'Single';
         const lblD = prod.double_label || 'Double';
 
@@ -540,6 +546,15 @@ function populateAndShowProductModal(prod, preferredPortion) {
 function selectPortion(portionType, price) {
     selectedPortion = portionType;
     selectedPrice = price;
+
+    const imgEl = document.getElementById('modalProductImg');
+    if (imgEl && currentProduct) {
+        if (portionType === 'Double' && currentProduct.img_double) {
+            imgEl.src = currentProduct.img_double;
+        } else if (portionType === 'Single' && currentProduct.img_single) {
+            imgEl.src = currentProduct.img_single;
+        }
+    }
 
     const cards = document.querySelectorAll('#modalPortionGrid .portion-choice-card');
     cards.forEach((c, idx) => {
