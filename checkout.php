@@ -289,7 +289,7 @@ require_once 'includes/header.php';
         
         textWa += `Mohon segera diproses ya min. Terima kasih!`;
 
-        let nomorAdmin = "6288802732001";
+        let nomorAdmin = "<?php echo htmlspecialchars(!empty($site_settings['wa_order']) ? preg_replace('/[^0-9]/', '', $site_settings['wa_order']) : '62882006236802'); ?>";
         let pesanFinal = encodeURIComponent(textWa);
         let linkWhatsapp = `https://api.whatsapp.com/send?phone=${nomorAdmin}&text=${pesanFinal}`;
 

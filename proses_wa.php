@@ -7,6 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 // 1. AMBIL HARGA ASLI RESMI DARI DATABASE & KATALOG TERPUSAT
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/menu_manager.php';
+require_once __DIR__ . '/includes/content_manager.php';
 $harga_asli_server = get_server_price_map();
 
 // 3. TANGKAP DATA DARI FORM
@@ -189,7 +190,8 @@ if ($tipePesanan === 'Diantar' && $ongkir > 0) {
 $teks_wa .= "\n*TOTAL BAYAR: Rp " . number_format($total_bayar, 0, ',', '.') . "*\n\n";
 $teks_wa .= "Mohon diproses ya min!";
 
-$nomorAdmin = "6288802732001"; // Nomor Admin Asli
+$wa_settings = function_exists('get_site_settings') ? get_site_settings() : [];
+$nomorAdmin = !empty($wa_settings['wa_order']) ? preg_replace('/[^0-9]/', '', $wa_settings['wa_order']) : "62882006236802"; // Nomor WA Pemesanan & Antar
 $link_whatsapp = "https://wa.me/{$nomorAdmin}?text=" . urlencode($teks_wa);
 
 // 8. TAMPILKAN HALAMAN REDIRECT (Untuk menghapus keranjang lama di browser lalu pindah ke WA)
