@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Blokir folder dan file sistem agar tidak terindeks Google
+Disallow: /dapur-admin/
+Disallow: /includes/
+Disallow: /data/
+Disallow: /proses_wa.php
+Disallow: /checkout.php
+
+Sitemap: https://numanke.id/sitemap.xml

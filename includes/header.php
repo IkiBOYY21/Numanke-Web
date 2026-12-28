@@ -21,15 +21,126 @@ if (!empty($hours_setting)) {
     }
 }
 $is_open = ($total_menit >= ($buka_jam * 60) && $total_menit < ($tutup_jam * 60));
+
+// Konfigurasi SEO Dinamis per Halaman
+$current_script = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+$seo_map = [
+    'index.php' => [
+        'title' => 'Numanke - Spesial Ayam Brongot & Geprek Sekaran UNNES Semarang',
+        'desc' => 'Nikmati Ayam Brongot marinasi 12 jam dibakar arang batok, Ayam Geprek, Krispi Lava & Rongot Freeze di Sekaran, dekat UNNES Semarang. Pesan online sekarang!',
+        'canonical' => 'https://numanke.id/',
+        'robots' => 'index, follow'
+    ],
+    'order.php' => [
+        'title' => 'Menu & Pesan Online - Numanke Spesial Ayam Brongot Semarang',
+        'desc' => 'Daftar menu lengkap Numanke: Geprek Series, Ayam Brongot, Dewata Series, Krispi Lava Series, Rongot Freeze, Frozen & Minuman. Pilih level pedas 1-5 dan pesan via WhatsApp.',
+        'canonical' => 'https://numanke.id/order.php',
+        'robots' => 'index, follow'
+    ],
+    'about.php' => [
+        'title' => 'Cerita Kami & Filosofi Dapur - Numanke Ayam Brongot Semarang',
+        'desc' => 'Kisah perjalanan dan filosofi Srawung di balik racikan bumbu rempah 12 jam Ayam Brongot Numanke di Sekaran, Gunungpati, Semarang.',
+        'canonical' => 'https://numanke.id/about.php',
+        'robots' => 'index, follow'
+    ],
+    'contact.php' => [
+        'title' => 'Lokasi, Jam Buka & Kontak WhatsApp - Numanke Sekaran Semarang',
+        'desc' => 'Kunjungi Resto Numanke di Jl. Pete Sel. No.18, Sekaran, Gunungpati, Semarang (dekat UNNES). Buka setiap hari 10.00 - 21.00 WIB. Hubungi via WhatsApp untuk pesan antar & kritik saran.',
+        'canonical' => 'https://numanke.id/contact.php',
+        'robots' => 'index, follow'
+    ],
+    'checkout.php' => [
+        'title' => 'Checkout Pesanan - Numanke',
+        'desc' => 'Selesaikan pemesanan online Numanke.',
+        'canonical' => 'https://numanke.id/order.php',
+        'robots' => 'noindex, nofollow'
+    ]
+];
+
+$seo_active = $seo_map[$current_script] ?? $seo_map['index.php'];
+$meta_title = $page_title ?? $seo_active['title'];
+$meta_desc = $page_desc ?? $seo_active['desc'];
+$meta_canonical = $seo_active['canonical'];
+$meta_robots = $seo_active['robots'];
+$meta_image = 'https://numanke.id/assets/images/bg-headingweb.png';
+$schema_rating = preg_replace('/[^0-9.]/', '', $site_settings['google_rating'] ?? '4.9') ?: '4.9';
+$schema_rev_count = preg_replace('/[^0-9]/', '', $site_settings['google_review_count'] ?? '1500') ?: '1500';
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Numanke - Spesial Ayam Brongot</title>
-    <meta name="description" content="Sensasi pedas legendaris ayam brongot khas Nusantara. Dimarinasi 12 jam, dibakar perlahan dengan bumbu rempah rahasia.">
+    <title><?php echo htmlspecialchars($meta_title); ?></title>
+    <meta name="description" content="<?php echo htmlspecialchars($meta_desc); ?>">
+    <meta name="keywords" content="Numanke, Ayam Brongot, Ayam Geprek Semarang, Kuliner UNNES Sekaran, Ayam Bakar Arang, Krispi Lava Numanke, Rongot Freeze">
+    <meta name="robots" content="<?php echo htmlspecialchars($meta_robots); ?>">
     <meta name="theme-color" content="#c92a2a">
+    <link rel="canonical" href="<?php echo htmlspecialchars($meta_canonical); ?>">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=2">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/images/favicon.png?v=2">
+    <link rel="apple-touch-icon" href="assets/images/favicon.png?v=2">
+
+    <!-- Open Graph / WhatsApp / Facebook -->
+    <meta property="og:type" content="restaurant">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:site_name" content="Numanke - Spesial Ayam Brongot">
+    <meta property="og:title" content="<?php echo htmlspecialchars($meta_title); ?>">
+    <meta property="og:description" content="<?php echo htmlspecialchars($meta_desc); ?>">
+    <meta property="og:url" content="<?php echo htmlspecialchars($meta_canonical); ?>">
+    <meta property="og:image" content="<?php echo htmlspecialchars($meta_image); ?>">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?php echo htmlspecialchars($meta_title); ?>">
+    <meta name="twitter:description" content="<?php echo htmlspecialchars($meta_desc); ?>">
+    <meta name="twitter:image" content="<?php echo htmlspecialchars($meta_image); ?>">
+
+    <!-- Schema.org JSON-LD (Local SEO Restaurant) -->
+    <script type="application/ld+json">
+    <?php echo json_encode([
+        '@context' => 'https://schema.org',
+        '@type' => 'Restaurant',
+        'name' => 'Numanke - Spesial Ayam Brongot',
+        'url' => 'https://numanke.id/',
+        'logo' => 'https://numanke.id/assets/images/logo%20numanke.png',
+        'image' => $meta_image,
+        'description' => $seo_map['index.php']['desc'],
+        'telephone' => '+' . preg_replace('/[^0-9]/', '', $wa_num),
+        'servesCuisine' => ['Indonesian', 'Ayam Brongot', 'Ayam Geprek', 'Ayam Krispi Lava'],
+        'priceRange' => 'Rp 10.000 - Rp 49.000',
+        'hasMenu' => 'https://numanke.id/order.php',
+        'address' => [
+            '@type' => 'PostalAddress',
+            'streetAddress' => 'Jl. Pete Sel. No.18, Sekaran',
+            'addressLocality' => 'Kec. Gunungpati, Kota Semarang',
+            'addressRegion' => 'Jawa Tengah',
+            'postalCode' => '50229',
+            'addressCountry' => 'ID'
+        ],
+        'geo' => [
+            '@type' => 'GeoCoordinates',
+            'latitude' => -7.05051,
+            'longitude' => 110.39523
+        ],
+        'openingHoursSpecification' => [[
+            '@type' => 'OpeningHoursSpecification',
+            'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+            'opens' => sprintf('%02d:00', $buka_jam),
+            'closes' => sprintf('%02d:00', $tutup_jam)
+        ]],
+        'aggregateRating' => [
+            '@type' => 'AggregateRating',
+            'ratingValue' => $schema_rating,
+            'reviewCount' => $schema_rev_count
+        ],
+        'sameAs' => [
+            'https://maps.app.goo.gl/pUsozMPFmmzPKZFHA'
+        ]
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>
+    </script>
 
     <!-- Fonts: Playfair Display (Serif) & Plus Jakarta Sans (Modern Clean) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
