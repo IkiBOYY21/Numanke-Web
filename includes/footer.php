@@ -41,7 +41,7 @@ $f_wa_display = $footer_settings['wa_order_display'] ?? '+62 882-0062-36802';
             <div class="col-6 col-lg-2">
                 <div class="footer-heading">Navigasi</div>
                 <ul class="list-unstyled mb-0">
-                    <li><a href="index.php" class="footer-link">Home</a></li>
+                    <li><a href="./" class="footer-link">Home</a></li>
                     <li><a href="order.php" class="footer-link">Menu & Pesan</a></li>
                     <li><a href="about.php" class="footer-link">Cerita Kami</a></li>
                     <li><a href="contact.php" class="footer-link">Kontak & Lokasi</a></li>

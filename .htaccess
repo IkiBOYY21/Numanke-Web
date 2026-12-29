@@ -3,10 +3,13 @@
     Require all denied
 </FilesMatch>
 
-# Lindungi file JSON data internal agar tidak bisa dibaca langsung dari browser
+# Lindungi file JSON data internal & rapikan URL index.php -> /
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^data/.*\.json$ - [F,L]
+
+    RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
+    RewriteRule ^index\.php$ / [R=301,L]
 </IfModule>
 
 # Nonaktifkan directory listing

@@ -187,7 +187,7 @@ $schema_rev_count = preg_replace('/[^0-9]/', '', $site_settings['google_review_c
 <nav class="navbar navbar-expand-lg navbar-numanke">
     <div class="container">
         <!-- Brand Logo -->
-        <a class="navbar-brand-logo" href="index.php">
+        <a class="navbar-brand-logo" href="./">
             <img src="assets/images/logo numanke.png" alt="Logo Numanke">
             <div class="navbar-brand-title">
                 Numanke<span>.</span>
@@ -209,7 +209,7 @@ $schema_rev_count = preg_replace('/[^0-9]/', '', $site_settings['google_review_c
         <div class="collapse navbar-collapse" id="navbarMain">
             <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1 my-3 my-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link nav-link-numanke" href="index.php">Home</a>
+                    <a class="nav-link nav-link-numanke" href="./">Home</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link nav-link-numanke" href="order.php">Menu & Pesan</a>
